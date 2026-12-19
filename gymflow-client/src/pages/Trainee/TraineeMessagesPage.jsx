@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import apiService from '../../api/apiService.js';
 import SendPrivateMessageForm from '../all/SendPrivateMessageForm.jsx';
-import '../../../styles/theme.css';
+import '../../styles/theme.css';
 
 const TraineeMessagesPage = () => {
   const [privateMessages, setPrivateMessages] = useState([]);
