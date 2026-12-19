@@ -52,13 +52,13 @@ INSERT INTO rooms (id, name, capacity, description) VALUES
 (3, 'חדר כוח', 30, 'חדר משקולות וציוד כוח');
 
 -- -------------------------------------------------------------------------
--- הוספת נתונים לטבלת classes (חוגים)
+-- הוספת נתונים לטבלת classes (חוגים) - תאריכים יחסיים להיום, כדי שהדמו תמיד יציג חוגים עתידיים
 -- -------------------------------------------------------------------------
 INSERT INTO classes (name, description, trainer_id, room_id, start_time, end_time, max_capacity) VALUES
-('יוגה זורמת', 'חוג יוגה המשלב תנועה ונשימה.', 101, 2, '2025-06-05 08:00:00', '2026-06-05 09:00:00', 15),
-('פילאטיס מזרן', 'חיזוק שרירי הליבה ושיפור יציבה.', 101, 2, '2025-06-05 17:00:00', '2026-06-05 18:00:00', 15),
-('אימון מחזורי', 'אימון אינטנסיבי לכל הגוף.', 102, 1, '2025-06-05 18:30:00', '2026-06-05 19:30:00', 20),
-('ספינינג', 'חוג רכיבה אנרגטי על אופניים נייחים.', 102, 1, '2025-06-06 07:00:00', '2026-06-06 08:00:00', 20);
+('יוגה זורמת', 'חוג יוגה המשלב תנועה ונשימה.', 101, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '08:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '09:00:00'), 15),
+('פילאטיס מזרן', 'חיזוק שרירי הליבה ושיפור יציבה.', 101, 2, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '17:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '18:00:00'), 15),
+('אימון מחזורי', 'אימון אינטנסיבי לכל הגוף.', 102, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '18:30:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '19:30:00'), 20),
+('ספינינג', 'חוג רכיבה אנרגטי על אופניים נייחים.', 102, 1, TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '07:00:00'), TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 3 DAY), '08:00:00'), 20);
 
 -- -------------------------------------------------------------------------
 -- הוספת נתונים לטבלת class_registrations (הרשמות לחוגים)
@@ -81,8 +81,8 @@ INSERT INTO subscriptions (name, description, price, duration_days, max_classes_
 -- -------------------------------------------------------------------------
 -- נועה רכשה מנוי חודשי ללא הגבלה (ID 2)
 INSERT INTO user_subscriptions (trainee_id, subscription_id, start_date, end_date, is_active) VALUES
-(201, 2, '2025-05-15', '2025-06-14', TRUE),
-(202, 1, '2025-05-20', '2025-06-19', TRUE);
+(201, 2, DATE_SUB(CURDATE(), INTERVAL 5 DAY), DATE_ADD(CURDATE(), INTERVAL 25 DAY), TRUE),
+(202, 1, DATE_SUB(CURDATE(), INTERVAL 10 DAY), DATE_ADD(CURDATE(), INTERVAL 20 DAY), TRUE);
 
 -- -------------------------------------------------------------------------
 -- הוספת נתונים לטבלת payments (תשלומים)

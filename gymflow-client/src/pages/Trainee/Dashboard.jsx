@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import apiService from '../../api/apiService.js';
 import { useAuth } from '../../hooks/useAuth.js';
 import { Box, Container, Heading, Text, SimpleGrid, Button, Flex, Spinner, Alert, Card } from '@chakra-ui/react';
+import { LuCalendarDays, LuDumbbell, LuMessageSquare } from 'react-icons/lu';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -32,7 +33,7 @@ const Dashboard = () => {
 
         const formattedData = {
           subscriptionStatus: serverData.active_subscription ? 'פעיל' : 'לא פעיל',
-          subscriptionEndDate: serverData.active_subscription ? new Date(serverData.active_subscription.end_date).toLocaleDateString('he-IL') : 'N/A',
+          subscriptionEndDate: serverData.active_subscription ? new Date(serverData.active_subscription.end_date).toLocaleDateString('he-IL') : '—',
           completedClasses: serverData.attended_classes,
         };
         setDashboardData(formattedData);
@@ -112,7 +113,7 @@ const Dashboard = () => {
               size="lg"
               flex={1}
             >
-              📅 הרשמה לחוג
+              <LuCalendarDays aria-hidden="true" /> הרשמה לחוג
             </Button>
             <Button
               onClick={() => navigate('/trainee/training-program')}
@@ -120,7 +121,7 @@ const Dashboard = () => {
               size="lg"
               flex={1}
             >
-              🏋️ צפייה בתוכנית האימון
+              <LuDumbbell aria-hidden="true" /> צפייה בתוכנית האימון
             </Button>
             <Button
               onClick={() => navigate('/trainee/messages')}
@@ -128,7 +129,7 @@ const Dashboard = () => {
               size="lg"
               flex={1}
             >
-              💬 שליחת הודעה למאמן
+              <LuMessageSquare aria-hidden="true" /> שליחת הודעה למאמן
             </Button>
           </Flex>
         </Box>

@@ -1,6 +1,7 @@
 // בקובץ: src/components/PricingSection.jsx
 
 import React, { useEffect, useState } from 'react';
+import { LuCheck } from 'react-icons/lu';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 // === 1. שינוי הייבוא: משתמשים ב-apiService הגנרי ===
@@ -28,7 +29,7 @@ const PricingSection = () => {
 
         setSubscriptionTypes(activeTypes);
       } catch (err) {
-        setError('Failed to load subscription plans.');
+        setError('טעינת המנויים נכשלה.');
         console.error('Error fetching subscription types:', err);
       } finally {
         setLoading(false);
@@ -76,7 +77,7 @@ const PricingSection = () => {
               {/* ודא שהאובייקט כולל תיאור */}
               {(subType.description || '').split('\n').map((feature, idx) => (
                 <li key={idx}>
-                  <span className="check-icon">✓</span>
+                  <span className="check-icon"><LuCheck aria-hidden="true" /></span>
                   {feature}
                 </li>
               ))}

@@ -3,12 +3,12 @@ import apiService from '../../api/apiService';
 import { Box, Container, Heading, Text, SimpleGrid, Flex, Spinner, Card, Button, Dialog, Badge } from '@chakra-ui/react';
 
 const daysOfWeek = [
-  'Sunday',
-  'Monday',
-  'Tuesday',
-  'Wednesday',
-  'Thursday',
-  'Friday',
+  'ראשון',
+  'שני',
+  'שלישי',
+  'רביעי',
+  'חמישי',
+  'שישי',
 ];
 
 function formatTime(dateStr) {
@@ -33,7 +33,7 @@ const Schedule = ({ trainerId }) => {
         const data = await apiService.get(`/trainer/${trainerId}/schedule`);
         setSchedule(data);
       } catch (err) {
-        setError('Failed to load schedule');
+        setError('טעינת המערכת נכשלה');
       } finally {
         setLoading(false);
       }

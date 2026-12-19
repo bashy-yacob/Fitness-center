@@ -40,6 +40,20 @@ const customConfig = defineConfig({
                 body: { value: `'Heebo', 'Arial', sans-serif` },
             },
         },
+        // טוקנים סמנטיים כדי ש-colorPalette="brand" יעבוד בכפתורים ורכיבים של Chakra v3
+        semanticTokens: {
+            colors: {
+                brand: {
+                    solid: { value: '{colors.brand.500}' },
+                    contrast: { value: '#08210f' },
+                    fg: { value: '{colors.brand.400}' },
+                    muted: { value: '{colors.brand.800}' },
+                    subtle: { value: '{colors.brand.900}' },
+                    emphasized: { value: '{colors.brand.700}' },
+                    focusRing: { value: '{colors.brand.400}' },
+                },
+            },
+        },
     },
 });
 

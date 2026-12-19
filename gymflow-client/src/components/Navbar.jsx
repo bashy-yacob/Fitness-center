@@ -5,13 +5,13 @@ import {
   Flex,
   Link,
   Button,
-  Image,
   IconButton,
   Drawer,
   Stack,
   Icon,
 } from '@chakra-ui/react';
 import { FaUserCircle, FaBars } from 'react-icons/fa';
+import { LuDumbbell } from 'react-icons/lu';
 import { useAuth } from '../hooks/useAuth';
 
 export default function Navbar({ onLogout }) {
@@ -19,7 +19,7 @@ export default function Navbar({ onLogout }) {
   const [isOpen, setIsOpen] = React.useState(false);
 
   const getHomePath = () => {
-    if (!user) return '/home';
+    if (!user) return '/';
     switch (user.user_type) {
       case 'admin':
         return '/admin/dashboard';
@@ -28,7 +28,7 @@ export default function Navbar({ onLogout }) {
       case 'trainee':
         return '/trainee/dashboard';
       default:
-        return '/home';
+        return '/';
     }
   };
 
@@ -38,8 +38,8 @@ export default function Navbar({ onLogout }) {
       { to: '/profile', label: 'פרופיל' },
     ]
     : [
-      { to: '/home', label: 'דף הבית' },
-      { to: '/classes', label: 'שיעורים' },
+      { to: '/', label: 'דף הבית' },
+      { to: '/#classes', label: 'שיעורים' },
     ];
 
   return (
@@ -59,7 +59,9 @@ export default function Navbar({ onLogout }) {
         {/* Logo */}
         <Link as={RouterLink} to={getHomePath()} _hover={{ textDecoration: 'none' }}>
           <Flex alignItems="center" gap={2}>
-            <Image src="/images/logo.png" alt="GymFlow Logo" h="40px" fallbackSrc="https://via.placeholder.com/40" />
+            <Flex w="40px" h="40px" borderRadius="lg" bg="brand.500" color="gray.900" align="center" justify="center" fontSize="22px" aria-hidden="true">
+              <LuDumbbell />
+            </Flex>
             <Box fontSize="2xl" fontWeight="bold" color="brand.400">
               GymFlow
             </Box>
@@ -90,7 +92,7 @@ export default function Navbar({ onLogout }) {
 
           {isAuthenticated ? (
             <>
-              <Link as={RouterLink} to="/profile">
+              <Link as={RouterLink} to="/profile" aria-label="פרופיל">
                 <Icon as={FaUserCircle} boxSize={6} color="brand.400" _hover={{ color: 'brand.500' }} />
               </Link>
               <Button
@@ -135,10 +137,11 @@ export default function Navbar({ onLogout }) {
           display={{ base: 'flex', md: 'none' }}
           onClick={() => setIsOpen(true)}
           variant="ghost"
-          aria-label="Open menu"
-          icon={<Icon as={FaBars} />}
+          aria-label="פתיחת תפריט"
           color="brand.400"
-        />
+        >
+          <FaBars />
+        </IconButton>
       </Flex>
 
       {/* Mobile Navigation Drawer */}

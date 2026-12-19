@@ -43,7 +43,7 @@ function ProfilePage() {
 
                 setFormData(initialData);
             } catch (err) {
-                setError('Failed to load profile data.');
+                setError('טעינת פרטי הפרופיל נכשלה.');
                 console.error(err);
             } finally {
                 setLoading(false);
@@ -79,10 +79,10 @@ function ProfilePage() {
 
         try {
             await apiService.put('/users/me', dataToSend);
-            setSuccess('Profile details updated successfully!');
+            setSuccess('הפרטים עודכנו בהצלחה.');
             setPassword('');
         } catch (err) {
-            setError(err.response?.data?.message || 'Update failed.');
+            setError(err.response?.data?.message || 'העדכון נכשל.');
         }
     };
 
@@ -101,10 +101,10 @@ function ProfilePage() {
 
             setFormData(prev => ({ ...prev, profile_picture_url: response.profile_picture_url }));
             updateUserContext({ ...user, profile_picture_url: response.profile_picture_url });
-            setSuccess('Picture uploaded successfully!');
+            setSuccess('התמונה הועלתה בהצלחה.');
             setSelectedFile(null);
         } catch (err) {
-            setError(err.response?.data?.message || 'Picture upload failed.');
+            setError(err.response?.data?.message || 'העלאת התמונה נכשלה.');
         } finally {
             setUploading(false);
         }
@@ -123,14 +123,14 @@ function ProfilePage() {
     return (
         <Box bg="dark.bg" minH="100vh" py={10}>
             <Container maxW="container.xl">
-                <Heading mb={8} color="brand.500">Profile</Heading>
+                <Heading mb={8} color="brand.500">פרופיל</Heading>
 
                 <SimpleGrid columns={{ base: 1, lg: 3 }} gap={8}>
                     {/* Profile Picture Section */}
                     <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
                         <Card.Body>
                             <Flex direction="column" gap={6}>
-                                <Heading size="md" color="brand.400">Profile Picture</Heading>
+                                <Heading size="md" color="brand.400">תמונת פרופיל</Heading>
 
                                 {formData.profile_picture_url ? (
                                     <Box
@@ -156,7 +156,7 @@ function ProfilePage() {
                                         borderColor="brand.500"
                                         mx="auto"
                                     >
-                                        <Text color="gray.400">No Picture</Text>
+                                        <Text color="gray.400">אין תמונה</Text>
                                     </Box>
                                 )}
 
@@ -179,7 +179,7 @@ function ProfilePage() {
                                     colorPalette="brand"
                                     w="full"
                                 >
-                                    {uploading ? 'Uploading...' : 'Upload Picture'}
+                                    {uploading ? 'מעלה...' : 'העלאת תמונה'}
                                 </Button>
                             </Flex>
                         </Card.Body>
@@ -188,12 +188,12 @@ function ProfilePage() {
                     {/* Personal Details Section */}
                     <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px" gridColumn={{ lg: 'span 2' }}>
                         <Card.Body>
-                            <Heading size="md" mb={6} color="brand.400">Edit Profile Details</Heading>
+                            <Heading size="md" mb={6} color="brand.400">עריכת פרטים</Heading>
                             <form onSubmit={handleDetailsSubmit}>
                                 <Flex direction="column" gap={4}>
                                     <SimpleGrid columns={{ base: 1, md: 2 }} gap={4} w="full">
                                         <Field.Root required>
-                                            <Field.Label color="gray.400">First Name</Field.Label>
+                                            <Field.Label color="gray.400">שם פרטי</Field.Label>
                                             <Input
                                                 name="first_name"
                                                 value={formData.first_name}
@@ -205,7 +205,7 @@ function ProfilePage() {
                                         </Field.Root>
 
                                         <Field.Root required>
-                                            <Field.Label color="gray.400">Last Name</Field.Label>
+                                            <Field.Label color="gray.400">שם משפחה</Field.Label>
                                             <Input
                                                 name="last_name"
                                                 value={formData.last_name}
@@ -218,7 +218,7 @@ function ProfilePage() {
                                     </SimpleGrid>
 
                                     <Field.Root required>
-                                        <Field.Label color="gray.400">Email</Field.Label>
+                                        <Field.Label color="gray.400">אימייל</Field.Label>
                                         <Input
                                             name="email"
                                             type="email"
@@ -231,7 +231,7 @@ function ProfilePage() {
                                     </Field.Root>
 
                                     <Field.Root>
-                                        <Field.Label color="gray.400">Phone</Field.Label>
+                                        <Field.Label color="gray.400">טלפון</Field.Label>
                                         <Input
                                             name="phone_number"
                                             type="tel"
@@ -246,7 +246,7 @@ function ProfilePage() {
                                     {formData.user_type === 'trainee' && (
                                         <SimpleGrid columns={{ base: 1, md: 2 }} gap={4} w="full">
                                             <Field.Root>
-                                                <Field.Label color="gray.400">Date of Birth</Field.Label>
+                                                <Field.Label color="gray.400">תאריך לידה</Field.Label>
                                                 <Input
                                                     name="date_of_birth"
                                                     type="date"
@@ -259,7 +259,7 @@ function ProfilePage() {
                                             </Field.Root>
 
                                             <Field.Root>
-                                                <Field.Label color="gray.400">Gender</Field.Label>
+                                                <Field.Label color="gray.400">מגדר</Field.Label>
                                                 <NativeSelect.Root>
                                                     <NativeSelect.Field
                                                         name="gender"
@@ -269,10 +269,10 @@ function ProfilePage() {
                                                         borderColor="dark.border"
                                                         color="white"
                                                     >
-                                                        <option value="">Select...</option>
-                                                        <option value="male">Male</option>
-                                                        <option value="female">Female</option>
-                                                        <option value="other">Other</option>
+                                                        <option value="">בחירה...</option>
+                                                        <option value="male">זכר</option>
+                                                        <option value="female">נקבה</option>
+                                                        <option value="other">אחר</option>
                                                     </NativeSelect.Field>
                                                 </NativeSelect.Root>
                                             </Field.Root>
@@ -282,15 +282,15 @@ function ProfilePage() {
                                     <Separator my={4} borderColor="dark.border" />
 
                                     <Box w="full">
-                                        <Heading size="sm" mb={4} color="brand.400">Change Password</Heading>
+                                        <Heading size="sm" mb={4} color="brand.400">שינוי סיסמה</Heading>
                                         <Field.Root>
-                                            <Field.Label color="gray.400">New Password</Field.Label>
+                                            <Field.Label color="gray.400">סיסמה חדשה</Field.Label>
                                             <Input
                                                 name="password"
                                                 type="password"
                                                 value={password}
                                                 onChange={e => setPassword(e.target.value)}
-                                                placeholder="Leave blank to keep current"
+                                                placeholder="השאירו ריק כדי לא לשנות"
                                                 bg="dark.bg"
                                                 borderColor="dark.border"
                                                 color="white"
@@ -311,7 +311,7 @@ function ProfilePage() {
                                     )}
 
                                     <Button type="submit" colorPalette="brand" size="lg" w="full" mt={4}>
-                                        Save Details
+                                        שמירת פרטים
                                     </Button>
                                 </Flex>
                             </form>

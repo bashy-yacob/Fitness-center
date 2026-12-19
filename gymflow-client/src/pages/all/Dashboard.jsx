@@ -13,7 +13,7 @@ function Dashboard() {
         return (
             <Flex justify="center" align="center" minH="100vh" bg="dark.bg">
                 <Spinner size="xl" color="brand.500" />
-                <Text ml={4} color="white">Loading...</Text>
+                <Text ml={4} color="white">טוען...</Text>
             </Flex>
         );
     }
@@ -33,7 +33,7 @@ function Dashboard() {
                             <Alert.Indicator>
                                 <Icon as={FaExclamationTriangle} />
                             </Alert.Indicator>
-                            <Alert.Title>Unknown user type.</Alert.Title>
+                            <Alert.Title>סוג משתמש לא מוכר.</Alert.Title>
                         </Alert.Root>
                     </Container>
                 </Box>

@@ -35,7 +35,6 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: 1px;
   margin-bottom: 0.5em;
   color: var(--h3-primary-color);
-  text-transform: uppercase;
   text-shadow: 0 2px 8px rgba(34,219,71,0.15);
 }
 

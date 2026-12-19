@@ -73,7 +73,7 @@ function PaymentModal({ gymClass, onClose, onConfirm }) {
                                                 name="expiryDate"
                                                 value={paymentDetails.expiryDate}
                                                 onChange={handleInputChange}
-                                                placeholder="MM/YY"
+                                                placeholder="MM/YY" dir="ltr"
                                                 bg="dark.bg"
                                                 borderColor="dark.border"
                                                 color="white"

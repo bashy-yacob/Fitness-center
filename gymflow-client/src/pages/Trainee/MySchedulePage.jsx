@@ -124,7 +124,7 @@ function MySchedulePage() {
                                                 color="white"
                                                 fontSize="sm"
                                             >
-                                                {cls.status || 'לא ידוע'}
+                                                {({ registered: 'רשום', cancelled: 'בוטל', attended: 'השתתף' })[cls.status] || cls.status || 'לא ידוע'}
                                             </Box>
                                         </Table.Cell>
                                         <Table.Cell>

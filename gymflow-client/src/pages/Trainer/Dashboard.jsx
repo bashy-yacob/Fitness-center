@@ -3,6 +3,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import apiService from '../../api/apiService';
 import { useAuth } from '../../hooks/useAuth';
 import { Box, Container, Heading, Text, SimpleGrid, Button, Flex, Card, List, Link } from '@chakra-ui/react';
+import { LuHouse, LuCalendarDays } from 'react-icons/lu';
 
 function TrainerDashboardPage() {
   const [summary, setSummary] = useState(null);
@@ -21,7 +22,7 @@ function TrainerDashboardPage() {
   return (
     <Box bg="dark.bg" minH="100vh" py={10}>
       <Container maxW="container.xl">
-        <Heading mb={8} color="brand.500">🏠 דשבורד מאמן</Heading>
+        <Heading mb={8} color="brand.500" display="flex" alignItems="center" gap={3}><LuHouse aria-hidden="true" /> דשבורד מאמן</Heading>
 
         <SimpleGrid columns={{ base: 1, md: 3 }} gap={6} mb={8}>
           <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
@@ -61,7 +62,7 @@ function TrainerDashboardPage() {
               <List.Root spacing={2}>
                 {upcomingClasses.map(cls => (
                   <List.Item key={cls.id} color="gray.300">
-                    <List.Indicator color="brand.500">📅</List.Indicator>
+                    <List.Indicator color="brand.500" asChild><LuCalendarDays aria-hidden="true" /></List.Indicator>
                     {cls.day} {cls.time} - {cls.title}
                   </List.Item>
                 ))}

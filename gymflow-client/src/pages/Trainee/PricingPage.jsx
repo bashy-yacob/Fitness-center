@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import apiService from '../../api/apiService';
 import { useAuth } from '../../hooks/useAuth';
 import { Box, Container, Heading, Text, SimpleGrid, Button, Flex, Spinner, Alert, Card } from '@chakra-ui/react';
+import { LuCheck } from 'react-icons/lu';
 
 function PricingPage() {
     const [subscriptionTypes, setSubscriptionTypes] = useState([]);
@@ -18,7 +19,7 @@ function PricingPage() {
                 const types = await apiService.get('/subscriptions/types');
                 setSubscriptionTypes(types.filter(type => type.is_active));
             } catch (err) {
-                setError('Failed to load subscription plans.');
+                setError('טעינת המנויים נכשלה.');
                 console.error("Error fetching subscription types:", err);
             } finally {
                 setLoading(false);
@@ -81,8 +82,8 @@ function PricingPage() {
 
                                     <Box flex={1}>
                                         {sub.description && sub.description.split('\n').map((feature, idx) => (
-                                            <Text key={idx} color="gray.300" mb={2}>
-                                                ✓ {feature}
+                                            <Text key={idx} color="gray.300" mb={2} display="flex" alignItems="center" gap={2}>
+                                                <LuCheck aria-hidden="true" color="#22db47" /> {feature}
                                             </Text>
                                         ))}
                                     </Box>

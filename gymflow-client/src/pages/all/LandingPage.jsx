@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom';
 import {
     Box,
     Container,
@@ -20,6 +20,7 @@ import { motion } from 'framer-motion';
 import PricingSection from '../../components/PricingSection';
 import { classService } from '../../api/classService';
 import { useAuth } from '../../hooks/useAuth';
+import { LuDumbbell, LuUsers, LuTarget, LuClock, LuSmartphone, LuCupSoda } from 'react-icons/lu';
 
 // Motion components
 const MotionBox = motion.create(Box);
@@ -32,14 +33,15 @@ const LandingPage = () => {
     const [classesError, setClassesError] = useState(null);
     const { isAuthenticated, setRedirectPath } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
 
     const features = [
-        { icon: '💪', title: 'ציוד מתקדם', description: 'הציוד החדיש והמתקדם ביותר בתעשייה, מותאם לכל רמות האימון' },
-        { icon: '👥', title: 'מאמנים מוסמכים', description: 'צוות מאמנים מקצועי עם ניסיון של שנים בליווי אישי' },
-        { icon: '🎯', title: 'אימונים מותאמים אישית', description: 'תוכנית אימונים מותאמת למטרות ולקצב ההתקדמות שלך' },
-        { icon: '⏰', title: 'פתוח 24/7', description: 'גישה למכון בכל שעה, כל יום, כולל סופי שבוע וחגים' },
-        { icon: '📱', title: 'אפליקציה חכמה', description: 'מעקב אחר ההתקדמות והזמנת שיעורים דרך האפליקציה' },
-        { icon: '🥤', title: 'בר משקאות בריאות', description: 'שייקים, מיצים טבעיים ותוספי תזונה מותאמים אישית' }
+        { icon: LuDumbbell, title: 'ציוד מתקדם', description: 'הציוד החדיש והמתקדם ביותר בתעשייה, מותאם לכל רמות האימון' },
+        { icon: LuUsers, title: 'מאמנים מוסמכים', description: 'צוות מאמנים מקצועי עם ניסיון של שנים בליווי אישי' },
+        { icon: LuTarget, title: 'אימונים מותאמים אישית', description: 'תוכנית אימונים מותאמת למטרות ולקצב ההתקדמות שלך' },
+        { icon: LuClock, title: 'פתוח 24/7', description: 'גישה למכון בכל שעה, כל יום, כולל סופי שבוע וחגים' },
+        { icon: LuSmartphone, title: 'אפליקציה חכמה', description: 'מעקב אחר ההתקדמות והזמנת שיעורים דרך האפליקציה' },
+        { icon: LuCupSoda, title: 'בר משקאות בריאות', description: 'שייקים, מיצים טבעיים ותוספי תזונה מותאמים אישית' }
     ];
 
     const faqs = [
@@ -65,6 +67,13 @@ const LandingPage = () => {
         };
         fetchClasses();
     }, []);
+
+    // גלילה למקטע לפי ה-hash בכתובת (למשל /#classes מהתפריט)
+    useEffect(() => {
+        if (!location.hash) return;
+        const el = document.getElementById(location.hash.slice(1));
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }, [location.hash, classesLoading]);
 
     return (
         <Box bg="dark.bg" minH="100vh" overflowX="hidden">
@@ -153,7 +162,7 @@ const LandingPage = () => {
                                 transition={{ duration: 0.2 }}
                                 boxShadow="xl"
                             >
-                                <Text fontSize="4xl" mb={4}>{feature.icon}</Text>
+                                <Box color="brand.400" fontSize="4xl" mb={4}><feature.icon aria-hidden="true" /></Box>
                                 <Heading size="md" mb={4} color="brand.400">{feature.title}</Heading>
                                 <Text color="gray.400">{feature.description}</Text>
                             </MotionBox>
@@ -163,7 +172,7 @@ const LandingPage = () => {
             </Box>
 
             {/* Classes Section */}
-            <Box py={20} bg="dark.bg">
+            <Box py={20} bg="dark.bg" id="classes" scrollMarginTop="90px">
                 <Container maxW="container.xl">
                     <Heading textAlign="center" mb={16} color="brand.500">השיעורים שלנו</Heading>
                     {classesLoading ? (

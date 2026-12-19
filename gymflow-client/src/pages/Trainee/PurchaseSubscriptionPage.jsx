@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiService from '../../api/apiService';
 import { Box, Container, Heading, Text, SimpleGrid, Button, Flex, Spinner, Alert, Card, Dialog } from '@chakra-ui/react';
+import { LuCheck } from 'react-icons/lu';
 import { createToaster } from '@chakra-ui/react';
 
 const toaster = createToaster({
@@ -23,7 +24,7 @@ function PurchaseSubscriptionPage() {
                 const types = await apiService.get('/subscriptions/types');
                 setSubscriptionTypes(types.filter(type => type.is_active));
             } catch (err) {
-                setError('Failed to load subscription plans.');
+                setError('טעינת המנויים נכשלה.');
                 console.error("Error fetching subscription types:", err);
             } finally {
                 setLoading(false);
@@ -55,7 +56,7 @@ function PurchaseSubscriptionPage() {
             await apiService.post('/subscriptions/purchase', body);
 
             toaster.success({
-                title: 'Subscription purchased successfully!',
+                title: 'המנוי נרכש בהצלחה!',
             });
 
             setSelectedSubscription(null);
@@ -64,7 +65,7 @@ function PurchaseSubscriptionPage() {
         } catch (err) {
             console.error('Failed to purchase subscription:', err);
             toaster.error({
-                title: err.response?.data?.error || 'Subscription purchase failed.',
+                title: err.response?.data?.error || 'רכישת המנוי נכשלה.',
             });
         } finally {
             setPurchasing(false);
@@ -114,8 +115,8 @@ function PurchaseSubscriptionPage() {
 
                                     <Box flex={1}>
                                         {sub.description && sub.description.split('\n').map((feature, idx) => (
-                                            <Text key={idx} color="gray.300" mb={2}>
-                                                ✓ {feature}
+                                            <Text key={idx} color="gray.300" mb={2} display="flex" alignItems="center" gap={2}>
+                                                <LuCheck aria-hidden="true" color="#22db47" /> {feature}
                                             </Text>
                                         ))}
                                     </Box>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Routes, Route, Link, useNavigate, Navigate } from 'react-router-dom';
+import { Routes, Route, useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from './hooks/useAuth.js';
 import { Box } from '@chakra-ui/react';
 
@@ -44,27 +44,12 @@ import Navbar from './components/Navbar.jsx';
 import MessagesRedirector from './components/MessagesRedirector.jsx';
 
 function App() {
-    const { isAuthenticated, logout, user } = useAuth();
+    const { logout, user } = useAuth();
     const navigate = useNavigate();
 
     const handleLogout = () => {
         logout();
-        navigate('/home');
-    };
-
-    // פונקציה שמחזירה את הנתיב הנכון לדף הבית לפי סוג המשתמש
-    const getHomePath = () => {
-        if (!user) return '/home';
-        switch (user.user_type) {
-            // case 'admin':
-            //     return '/admin/dashboard';
-            case 'trainer':
-                return '/trainer/dashboard';
-            case 'trainee':
-                return '/trainee/dashboard';
-            default:
-                return '/home';
-        }
+        navigate('/');
     };
 
     return (
@@ -158,8 +143,6 @@ function App() {
                     <Route path="/trainee/subscriptions/manage" element={<ProtectedRoute><SubscriptionManagementPage /></ProtectedRoute>} />
                     <Route path="/trainee/subscriptions/pricing" element={<ProtectedRoute><PricingPage /></ProtectedRoute>} />
                     <Route path="/trainee/subscriptions/confirm/:packageId" element={<ProtectedRoute><ConfirmPurchasePage /></ProtectedRoute>} />
-                    <Route path="/trainee/messages" element={<ProtectedRoute><TraineeMessagesPage /></ProtectedRoute>} />
-                    <Route path="/trainee/training-program" element={<ProtectedRoute><TrainingProgramPage /></ProtectedRoute>} />
 
                     {/* פרופיל אחיד לכל המשתמשים */}
                     <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />

@@ -30,7 +30,6 @@ function LoginPage() {
         setError('');
         try {
             const token = await auth.login(email, password);
-            console.log('DEBUG token', token);
             const decodedToken = jwtDecode(token);
             let targetPath = '/dashboard';
             if (decodedToken.user_type === 'trainer') {
@@ -57,13 +56,13 @@ function LoginPage() {
         <Box bg="dark.bg" minH="100vh" py={20}>
             <Container maxW="container.sm">
                 <Stack direction="column" gap={8}>
-                    <Heading color="brand.500">Login to GymFlow</Heading>
+                    <Heading color="brand.500">התחברות ל־GymFlow</Heading>
                     <Card.Root w="full" bg="dark.card" borderColor="dark.border" borderWidth="1px">
                         <Card.Body>
                             <form onSubmit={handleSubmit}>
                                 <Stack direction="column" gap={4}>
                                     <Field.Root required>
-                                        <Field.Label color="brand.400">Email</Field.Label>
+                                        <Field.Label color="brand.400">אימייל</Field.Label>
                                         <Input
                                             type="email"
                                             value={email}
@@ -76,7 +75,7 @@ function LoginPage() {
                                     </Field.Root>
 
                                     <Field.Root required>
-                                        <Field.Label color="brand.400">Password</Field.Label>
+                                        <Field.Label color="brand.400">סיסמה</Field.Label>
                                         <Input
                                             type="password"
                                             value={password}
@@ -104,13 +103,13 @@ function LoginPage() {
                                         size="lg"
                                         mt={4}
                                     >
-                                        Log In
+                                        התחברות
                                     </Button>
 
                                     <Text color="gray.400" pt={2}>
-                                        Don't have an account?{' '}
+                                        עדיין אין לך חשבון?{' '}
                                         <Link asChild color="brand.400">
-                                            <RouterLink to="/register">Register here</RouterLink>
+                                            <RouterLink to="/register">להרשמה</RouterLink>
                                         </Link>
                                     </Text>
                                 </Stack>

@@ -5,7 +5,7 @@ import apiService from '../../api/apiService';
 import { Box, Container, Heading, Text, Button, Flex, Spinner, Alert, Card, Link } from '@chakra-ui/react';
 
 const formatDate = (isoString) => {
-    if (!isoString) return 'N/A';
+    if (!isoString) return '—';
     return new Date(isoString).toLocaleDateString('he-IL', {
         day: '2-digit',
         month: '2-digit',

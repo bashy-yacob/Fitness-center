@@ -29,7 +29,7 @@ export default function AdminPaymentsPage() {
               <td>{payment.first_name} {payment.last_name}</td>
               <td>{payment.amount}</td>
               <td>{new Date(payment.payment_date).toLocaleDateString()}</td>
-              <td>{payment.status}</td>
+              <td>{({ completed: 'שולם', pending: 'ממתין', failed: 'נכשל', refunded: 'הוחזר' })[payment.status] || payment.status}</td>
             </tr>
           ))}
         </tbody>
