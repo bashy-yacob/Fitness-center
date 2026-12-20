@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link as RouterLink, useNavigate, useLocation } from 'react-router-dom';
 import {
     Box,
-    Container,
     Heading,
     Text,
     Button,
@@ -11,12 +10,13 @@ import {
     Accordion,
     Spinner,
 } from '@chakra-ui/react';
-import { motion } from 'framer-motion';
+import { motion, MotionConfig } from 'framer-motion';
 import PricingSection from '../../components/PricingSection';
 import HeroSection from '../../components/landing/HeroSection';
+import SectionHeader from '../../components/landing/SectionHeader';
 import { classService } from '../../api/classService';
 import { useAuth } from '../../hooks/useAuth';
-import { LuDumbbell, LuUsers, LuTarget, LuClock, LuSmartphone, LuCupSoda } from 'react-icons/lu';
+import { LuDumbbell, LuUsers, LuTarget, LuClock, LuSmartphone, LuCupSoda, LuCalendarDays, LuMapPin, LuQuote, LuArrowLeft } from 'react-icons/lu';
 
 // Motion components
 const MotionBox = motion.create(Box);
@@ -36,6 +36,11 @@ const LandingPage = () => {
         { icon: LuClock, title: 'פתוח 24/7', description: 'גישה למכון בכל שעה, כל יום, כולל סופי שבוע וחגים' },
         { icon: LuSmartphone, title: 'אפליקציה חכמה', description: 'מעקב אחר ההתקדמות והזמנת שיעורים דרך האפליקציה' },
         { icon: LuCupSoda, title: 'בר משקאות בריאות', description: 'שייקים, מיצים טבעיים ותוספי תזונה מותאמים אישית' }
+    ];
+
+    const testimonials = [
+        { quote: 'המאמנים המקצועיים והאווירה הנהדרת גורמים לי לרצות להגיע כל יום למכון!', name: 'דנה כהן' },
+        { quote: 'התוצאות שהשגתי ב-GymFlow עולות על כל הציפיות שלי. ממליץ בחום!', name: 'יוסי לוי' },
     ];
 
     const faqs = [
@@ -69,199 +74,282 @@ const LandingPage = () => {
         if (el) el.scrollIntoView({ behavior: 'smooth' });
     }, [location.hash, classesLoading]);
 
+    const classImages = [
+        'workout-5031071_1280.jpg',
+        'kelly-sikkema-IZOAOjvwhaM-unsplash.jpg',
+        'alora-griffiths-zEAX0E0KJxs-unsplash.jpg',
+        'samuel-girven-VJ2s0c20qCo-unsplash.jpg',
+        'fitness-4998981_1280.jpg',
+    ];
+
+    const formatClassTime = (iso) => {
+        if (!iso) return '';
+        return new Date(iso).toLocaleString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+    };
+
+    const handleClassRegister = () => {
+        if (isAuthenticated) {
+            navigate('/trainee/classes');
+        } else {
+            setRedirectPath('/trainee/classes');
+            navigate('/login');
+        }
+    };
+
+    const sectionInner = { maxW: '1200px', mx: 'auto', px: { base: 5, md: 10 } };
+
     return (
+        <MotionConfig reducedMotion="user">
         <Box bg="dark.bg" minH="100vh" overflowX="hidden">
             {/* Hero Section */}
             <HeroSection />
 
             {/* Features Section */}
-            <Box py={20} bg="dark.section">
-                <Container maxW="container.xl">
-                    <Heading textAlign="center" mb={16} color="brand.500">למה לבחור בנו?</Heading>
-                    <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={10}>
-                        {features.map((feature, index) => (
+            <Box as="section" aria-labelledby="features-title" py={{ base: 16, md: 24 }} bg="#1d2122">
+                <Box {...sectionInner}>
+                    <SectionHeader id="features-title" title="למה לבחור בנו?" />
+                    <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={5}>
+                        {features.map((feature) => (
                             <MotionBox
-                                key={index}
+                                key={feature.title}
                                 bg="dark.card"
-                                p={8}
-                                borderRadius="xl"
-                                borderWidth="1px"
-                                borderColor="dark.border"
-                                whileHover={{ y: -5 }}
+                                p={7}
+                                borderRadius="20px"
+                                border="1px solid #343b3d"
+                                whileHover={{ y: -4 }}
                                 transition={{ duration: 0.2 }}
-                                boxShadow="xl"
+                                _hover={{ borderColor: 'brand.400' }}
                             >
-                                <Box color="brand.400" fontSize="4xl" mb={4}><feature.icon aria-hidden="true" /></Box>
-                                <Heading size="md" mb={4} color="brand.400">{feature.title}</Heading>
-                                <Text color="gray.400">{feature.description}</Text>
+                                <Flex
+                                    w="48px"
+                                    h="48px"
+                                    borderRadius="14px"
+                                    bg="#1d3324"
+                                    color="brand.400"
+                                    align="center"
+                                    justify="center"
+                                    fontSize="24px"
+                                    mb={5}
+                                >
+                                    <feature.icon aria-hidden="true" />
+                                </Flex>
+                                <Text as="h3" fontFamily="body" textShadow="none" letterSpacing="normal" fontSize="xl" fontWeight="700" color="#f3f5f4" m={0} mb={2}>{feature.title}</Text>
+                                <Text color="#a9b2ae" lineHeight="1.7">{feature.description}</Text>
                             </MotionBox>
                         ))}
                     </SimpleGrid>
-                </Container>
+                </Box>
             </Box>
 
             {/* Classes Section */}
-            <Box py={20} bg="dark.bg" id="classes" scrollMarginTop="90px">
-                <Container maxW="container.xl">
-                    <Heading textAlign="center" mb={16} color="brand.500">השיעורים שלנו</Heading>
+            <Box as="section" aria-labelledby="classes-title" py={{ base: 16, md: 24 }} bg="dark.bg" id="classes" scrollMarginTop="90px">
+                <Box {...sectionInner}>
+                    <SectionHeader id="classes-title" title="השיעורים שלנו" />
                     {classesLoading ? (
                         <Flex justify="center"><Spinner size="xl" color="brand.500" /></Flex>
                     ) : classesError ? (
-                        <Text color="red.500" textAlign="center">{classesError}</Text>
+                        <Text color="red.300">{classesError}</Text>
                     ) : (
-                        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={8}>
-                            {classes.map((classItem) => (
-                                <Box
-                                    key={classItem.id}
-                                    position="relative"
-                                    height="300px"
-                                    borderRadius="xl"
-                                    overflow="hidden"
-                                    role="group"
-                                    boxShadow="dark-lg"
-                                >
-                                    <Box
-                                        position="absolute"
-                                        top={0}
-                                        left={0}
-                                        w="100%"
-                                        h="100%"
-                                        bgImage={`url(/images/${classItem.image || 'fitness-4998981_1280.jpg'})`}
-                                        bgSize="cover"
-                                        bgPosition="center"
-                                        transition="transform 0.3s"
-                                        _groupHover={{ transform: 'scale(1.1)' }}
-                                    />
+                        <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
+                            {classes.map((classItem, index) => {
+                                const registered = classItem.registeredCount || 0;
+                                const capacity = classItem.maxCapacity || 0;
+                                const fill = capacity ? Math.min(100, Math.round((registered / capacity) * 100)) : 0;
+                                return (
                                     <Flex
-                                        position="absolute"
-                                        top={0}
-                                        left={0}
-                                        w="100%"
-                                        h="100%"
-                                        bg="rgba(0,0,0,0.7)"
+                                        key={classItem.id}
                                         direction="column"
-                                        justify="center"
-                                        align="center"
-                                        p={6}
-                                        textAlign="center"
-                                        opacity={0}
-                                        transition="opacity 0.3s"
-                                        _groupHover={{ opacity: 1 }}
+                                        bg="dark.card"
+                                        borderRadius="20px"
+                                        border="1px solid #343b3d"
+                                        overflow="hidden"
+                                        transition="border-color 0.2s"
+                                        _hover={{ borderColor: 'brand.400' }}
                                     >
-                                        <Heading size="lg" color="brand.400" mb={2}>{classItem.name}</Heading>
-                                        <Text color="gray.200" mb={4} noOfLines={3}>{classItem.description}</Text>
-                                        <Button
-                                            colorPalette="brand"
-                                            onClick={() => {
-                                                if (isAuthenticated) {
-                                                    navigate('/trainee/classes');
-                                                } else {
-                                                    setRedirectPath('/trainee/classes');
-                                                    navigate('/login');
-                                                }
-                                            }}
-                                        >
-                                            הרשם עכשיו
-                                        </Button>
+                                        <Box
+                                            aria-hidden="true"
+                                            h="160px"
+                                            bgImage={`url(/images/${classItem.image || classImages[index % classImages.length]})`}
+                                            bgSize="cover"
+                                            bgPosition="center"
+                                            position="relative"
+                                            _after={{ content: '""', position: 'absolute', inset: 0, bg: 'linear-gradient(to top, #22282a 0%, rgba(34,40,42,0.15) 60%)' }}
+                                        />
+                                        <Flex direction="column" flex="1" p={6} pt={2} gap={3}>
+                                            <Text as="h3" fontFamily="body" textShadow="none" letterSpacing="normal" fontSize="xl" fontWeight="700" color="#f3f5f4" m={0}>{classItem.name}</Text>
+                                            <Text color="#a9b2ae" lineHeight="1.6" lineClamp={2}>{classItem.description}</Text>
+                                            <Flex direction="column" gap={2} fontSize="sm" color="#c4cbc8" mt={1}>
+                                                <Flex align="center" gap={2}><LuCalendarDays aria-hidden="true" color="#5ad472" />{formatClassTime(classItem.startTime)}</Flex>
+                                                <Flex align="center" gap={2}><LuMapPin aria-hidden="true" color="#5ad472" />{classItem.roomName}{classItem.trainerName ? ` · ${classItem.trainerName}` : ''}</Flex>
+                                            </Flex>
+                                            <Box mt="auto" pt={3}>
+                                                <Flex justify="space-between" fontSize="sm" color="#98a29e" mb={2}>
+                                                    <Text>תפוסה</Text>
+                                                    <Text dir="ltr">{registered}/{capacity}</Text>
+                                                </Flex>
+                                                <Box h="6px" borderRadius="full" bg="#3b4547" overflow="hidden" mb={5}>
+                                                    <Box w={`${fill}%`} h="full" bg="brand.500" borderRadius="full" />
+                                                </Box>
+                                                <Button
+                                                    w="full"
+                                                    h="48px"
+                                                    borderRadius="12px"
+                                                    variant="outline"
+                                                    color="brand.400"
+                                                    borderColor="brand.400"
+                                                    bg="transparent"
+                                                    border="1.5px solid"
+                                                    fontSize="md"
+                                                    letterSpacing="normal"
+                                                    boxShadow="none"
+                                                    fontWeight="700"
+                                                    _hover={{ bg: 'brand.400', color: '#08210f' }}
+                                                    onClick={handleClassRegister}
+                                                >
+                                                    הרשם עכשיו
+                                                </Button>
+                                            </Box>
+                                        </Flex>
                                     </Flex>
-                                </Box>
-                            ))}
+                                );
+                            })}
                         </SimpleGrid>
                     )}
-                </Container>
+                </Box>
             </Box>
 
             {/* Pricing Section */}
             <PricingSection />
 
             {/* Testimonials Section */}
-            <Box py={20} bg="dark.section">
-                <Container maxW="container.xl">
-                    <Heading textAlign="center" mb={16} color="brand.500">מה אומרים המתאמנים שלנו</Heading>
-                    <SimpleGrid columns={{ base: 1, md: 2 }} gap={10}>
-                        <Box bg="dark.card" p={8} borderRadius="xl" border="1px solid" borderColor="dark.border" position="relative">
-                            <Text fontSize="lg" fontStyle="italic" mb={4} color="gray.300">
-                                "המאמנים המקצועיים והאווירה הנהדרת גורמים לי לרצות להגיע כל יום למכון!"
-                            </Text>
-                            <Text fontWeight="bold" color="brand.400">- דנה כהן</Text>
-                        </Box>
-                        <Box bg="dark.card" p={8} borderRadius="xl" border="1px solid" borderColor="dark.border" position="relative">
-                            <Text fontSize="lg" fontStyle="italic" mb={4} color="gray.300">
-                                "התוצאות שהשגתי ב-GymFlow עולות על כל הציפיות שלי. ממליץ בחום!"
-                            </Text>
-                            <Text fontWeight="bold" color="brand.400">- יוסי לוי</Text>
-                        </Box>
+            <Box as="section" aria-labelledby="testimonials-title" py={{ base: 16, md: 24 }} bg="dark.bg">
+                <Box {...sectionInner}>
+                    <SectionHeader id="testimonials-title" title="מה אומרים המתאמנים שלנו" />
+                    <SimpleGrid columns={{ base: 1, md: 2 }} gap={6}>
+                        {testimonials.map((t) => (
+                            <Box as="figure" key={t.name} m={0} bg="dark.card" p={{ base: 7, md: 9 }} borderRadius="20px" border="1px solid #343b3d">
+                                <Box color="brand.500" fontSize="32px" mb={4} aria-hidden="true"><LuQuote /></Box>
+                                <Text as="blockquote" m={0} fontSize="xl" lineHeight="1.7" color="#e3e7e5">{t.quote}</Text>
+                                <Flex as="figcaption" align="center" gap={3} mt={6}>
+                                    <Box w="24px" h="4px" borderRadius="full" bg="brand.500" aria-hidden="true" />
+                                    <Text fontWeight="700" color="brand.400">{t.name}</Text>
+                                </Flex>
+                            </Box>
+                        ))}
                     </SimpleGrid>
-                </Container>
+                </Box>
             </Box>
 
             {/* FAQ Section */}
-            <Box py={20} bg="dark.bg">
-                <Container maxW="container.lg">
-                    <Heading textAlign="center" mb={16} color="brand.500">שאלות נפוצות</Heading>
+            <Box as="section" aria-labelledby="faq-title" py={{ base: 16, md: 24 }} bg="#1d2122">
+                <Box maxW="860px" mx="auto" px={{ base: 5, md: 10 }}>
+                    <SectionHeader id="faq-title" title="שאלות נפוצות" />
                     <Accordion.Root collapsible>
                         {faqs.map((faq, index) => (
-                            <Accordion.Item key={index} value={`faq-${index}`} mb={4} bg="dark.card" borderRadius="lg" border="none">
+                            <Accordion.Item
+                                key={index}
+                                value={`faq-${index}`}
+                                mb={3}
+                                bg="dark.card"
+                                borderRadius="16px"
+                                border="1px solid #343b3d"
+                                overflow="hidden"
+                                _open={{ borderColor: 'brand.500' }}
+                            >
                                 <Accordion.ItemTrigger
-                                    _expanded={{ bg: 'brand.900', color: 'brand.400' }}
-                                    borderRadius="lg"
                                     cursor="pointer"
-                                    px={4}
-                                    py={3}
+                                    px={6}
+                                    py={5}
+                                    bg="transparent"
+                                    color="#f3f5f4"
+                                    fontSize="lg"
+                                    fontWeight="700"
+                                    borderRadius="0"
+                                    boxShadow="none"
+                                    letterSpacing="normal"
+                                    _hover={{ bg: 'transparent', color: 'brand.400' }}
+                                    _focusVisible={{ outline: '2px solid', outlineColor: 'brand.400', outlineOffset: '-2px' }}
                                 >
-                                    <Box flex="1" textAlign="right" fontWeight="bold">
-                                        {faq.question}
-                                    </Box>
-                                    <Accordion.ItemIndicator />
+                                    <Box flex="1" textAlign="start">{faq.question}</Box>
+                                    <Accordion.ItemIndicator color="brand.400" />
                                 </Accordion.ItemTrigger>
                                 <Accordion.ItemContent>
-                                    <Accordion.ItemBody pb={4} color="gray.300">
+                                    <Accordion.ItemBody px={6} pb={6} pt={0} color="#a9b2ae" lineHeight="1.8">
                                         {faq.answer}
                                     </Accordion.ItemBody>
                                 </Accordion.ItemContent>
                             </Accordion.Item>
                         ))}
                     </Accordion.Root>
-                </Container>
+                </Box>
             </Box>
 
             {/* CTA Section */}
-            <Box
-                py={32}
-                position="relative"
-                backgroundImage="url('/images/workout-5031071_1280.jpg')"
-                backgroundSize="cover"
-                backgroundPosition="center"
-                backgroundAttachment="fixed"
-                textAlign="center"
-                _before={{
-                    content: '""',
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    bg: 'rgba(0, 0, 0, 0.8)',
-                }}
-            >
-                <Container position="relative" zIndex={1}>
-                    <Heading size="2xl" mb={6} color="white">מוכנים להתחיל?</Heading>
-                    <Text fontSize="xl" mb={10} color="gray.300">הצטרפו אלינו עוד היום והתחילו את המסע שלכם לחיים בריאים יותר</Text>
-                    <Button
-                        as={RouterLink}
-                        to="/register"
-                        size="lg"
-                        colorPalette="brand"
-                        px={10}
-                        py={8}
-                        fontSize="xl"
-                        _hover={{ transform: 'scale(1.05)' }}
+            <Box as="section" aria-labelledby="cta-title" py={{ base: 16, md: 24 }} bg="dark.bg">
+                <Box {...sectionInner}>
+                    <Box
+                        position="relative"
+                        overflow="hidden"
+                        bg="#1f2425"
+                        border="1px solid #2e3a31"
+                        borderRadius="28px"
+                        px={{ base: 6, md: 16 }}
+                        py={{ base: 12, md: 16 }}
+                        textAlign="center"
+                        _before={{
+                            content: '""',
+                            position: 'absolute',
+                            inset: 0,
+                            backgroundImage: "url('/images/workout-5031071_1280.jpg')",
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center',
+                            opacity: 0.08,
+                            filter: 'grayscale(1)',
+                        }}
                     >
-                        הצטרף עכשיו
-                    </Button>
-                </Container>
+                        <Box position="relative">
+                            <Flex aria-hidden="true" justify="center" gap="10px" mb={6}>
+                                <Box w="48px" h="8px" borderRadius="full" bg="brand.500" />
+                                <Box w="16px" h="8px" borderRadius="full" bg="#3a4547" />
+                            </Flex>
+                            <Heading
+                                as="h2"
+                                id="cta-title"
+                                fontFamily="body"
+                                fontWeight="800"
+                                fontSize={{ base: '32px', md: '44px' }}
+                                textShadow="none"
+                                letterSpacing="-0.5px"
+                                color="#f3f5f4"
+                                m={0}
+                                mb={4}
+                            >
+                                מוכנים להתחיל?
+                            </Heading>
+                            <Text fontSize={{ base: 'lg', md: 'xl' }} color="#a9b2ae" mb={9} maxW="560px" mx="auto">
+                                הצטרפו אלינו עוד היום והתחילו את המסע שלכם לחיים בריאים יותר
+                            </Text>
+                            <Button
+                                asChild
+                                colorPalette="brand"
+                                h="56px"
+                                px={10}
+                                fontSize="lg"
+                                fontWeight="700"
+                                borderRadius="12px"
+                                _hover={{ transform: 'translateY(-2px)', bg: 'brand.400' }}
+                            >
+                                <RouterLink to="/register">
+                                    הצטרף עכשיו
+                                    <LuArrowLeft aria-hidden="true" />
+                                </RouterLink>
+                            </Button>
+                        </Box>
+                    </Box>
+                </Box>
             </Box>
         </Box>
+        </MotionConfig>
     );
 };
 
