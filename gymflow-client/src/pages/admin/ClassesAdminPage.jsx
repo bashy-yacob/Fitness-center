@@ -1,7 +1,27 @@
 import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState } from 'react';
 import apiService from '../../api/apiService';
-import { Box, Container, Heading, Button, Flex, Table, Input, NativeSelect, Checkbox, Dialog, Field, SimpleGrid, Text, Spinner } from '@chakra-ui/react';
+import { Box, Button, Flex, Checkbox, SimpleGrid, Text } from '@chakra-ui/react';
+import { LuPencil, LuTrash2, LuCirclePlus } from 'react-icons/lu';
+import { PageShell, LoadingState } from '../../components/ui/Page';
+import DataTable, { StatusBadge } from '../../components/ui/DataTable';
+import FormDialog from '../../components/ui/FormDialog';
+import { InputField, TextareaField, SelectInputField } from '../../components/ui/FormFields';
+import { primaryButton, outlineButton, dangerOutline } from '../../components/ui/buttonStyles';
+
+const smallButton = { h: '36px', px: 3, fontSize: 'sm' };
+
+// תאריך מהשרת (UTC) לערך של שדה datetime-local בשעון המקומי
+const toLocalInput = (iso) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
+const formatDateTime = (iso) => (iso ? new Date(iso).toLocaleString('he-IL', {
+  weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit',
+}) : '');
 
 const initialFormState = {
   name: '',
@@ -24,10 +44,13 @@ export default function ClassesAdminPage() {
   const [trainers, setTrainers] = useState([]);
   const [selectedTrainer, setSelectedTrainer] = useState('');
 
+  const [deleting, setDeleting] = useState(null);
+  const [saving, setSaving] = useState(false);
+
   useEffect(() => {
     fetchClasses();
-    fetchRooms();
-    fetchTrainers();
+    apiService.get('/rooms').then(setRooms).catch(() => setRooms([]));
+    apiService.get('/users/filter/by-type?type=trainer').then(setTrainers).catch(() => setTrainers([]));
   }, []);
 
   const fetchClasses = async () => {
@@ -35,33 +58,20 @@ export default function ClassesAdminPage() {
     try {
       const data = await apiService.get('/classes');
       setClasses(data);
-    } catch (err) {
+    } catch {
       toaster.error({ title: 'שגיאה בטעינת החוגים' });
     }
     setLoading(false);
   };
 
-  const fetchRooms = async () => {
-    try {
-      const data = await apiService.get('/rooms');
-      setRooms(data);
-    } catch { }
-  };
-
-  const fetchTrainers = async () => {
-    try {
-      const data = await apiService.get('/users/filter/by-type?type=trainer');
-      setTrainers(data);
-    } catch { }
-  };
-
   const handleEdit = (cls) => {
     setForm({
       ...cls,
-      start_time: cls.startTime ? cls.startTime.slice(0, 16) : '',
-      end_time: cls.endTime ? cls.endTime.slice(0, 16) : '',
-      room_id: cls.roomId || cls.room_id || '',
-      trainer_id: cls.trainerId || cls.trainer_id || '',
+      start_time: toLocalInput(cls.startTime),
+      end_time: toLocalInput(cls.endTime),
+      // השרת מחזיר רק שמות של חדר ומאמן, לכן מאתרים את המזהה לפי השם
+      room_id: cls.roomId || cls.room_id || rooms.find(r => r.name === cls.roomName)?.id || '',
+      trainer_id: cls.trainerId || cls.trainer_id || trainers.find(t => `${t.first_name} ${t.last_name}` === cls.trainerName)?.id || '',
       max_capacity: cls.maxCapacity || cls.max_capacity || '',
       is_active: cls.isActive ?? true
     });
@@ -69,11 +79,11 @@ export default function ClassesAdminPage() {
     setShowForm(true);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('האם למחוק את החוג?')) return;
+  const handleDelete = async () => {
     try {
-      await apiService.delete(`/classes/${id}`);
+      await apiService.delete(`/classes/${deleting.id}`);
       toaster.success({ title: 'החוג נמחק בהצלחה' });
+      setDeleting(null);
       fetchClasses();
     } catch {
       toaster.error({ title: 'שגיאה במחיקה' });
@@ -85,8 +95,8 @@ export default function ClassesAdminPage() {
     setForm((f) => ({ ...f, [name]: type === 'checkbox' ? checked : value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
+    setSaving(true);
     try {
       if (editId) {
         const {
@@ -112,8 +122,8 @@ export default function ClassesAdminPage() {
         await apiService.put(`/classes/${editId}`, updateData);
         toaster.success({ title: 'החוג עודכן בהצלחה' });
       } else {
-        const { is_active, ...formWithoutIsActive } = form;
-        await apiService.post('/classes', formWithoutIsActive);
+        const { name, description, start_time, end_time, room_id, trainer_id, max_capacity } = form;
+        await apiService.post('/classes', { name, description, start_time, end_time, room_id, trainer_id, max_capacity });
         toaster.success({ title: 'החוג נוצר בהצלחה' });
       }
       setShowForm(false);
@@ -122,6 +132,8 @@ export default function ClassesAdminPage() {
       fetchClasses();
     } catch {
       toaster.error({ title: 'שגיאה בשמירה' });
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -131,141 +143,123 @@ export default function ClassesAdminPage() {
     ? classes.filter(cls => cls.trainerName === selectedTrainerName)
     : classes;
 
-  return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.xl">
-        <Heading mb={8} color="brand.500">ניהול חוגים</Heading>
+  const formComplete = form.name && form.start_time && form.end_time && form.room_id && form.trainer_id && form.max_capacity;
 
-        <Flex justify="space-between" mb={6} gap={4} wrap="wrap">
-          <Flex gap={4} align="center">
-            <Text color="white">סנן לפי מאמן:</Text>
-            <Box w="200px">
-              <NativeSelect.Root>
-                <NativeSelect.Field value={selectedTrainer} onChange={e => setSelectedTrainer(e.target.value)} bg="dark.bg" color="white" borderColor="dark.border">
-                  <option value="">הכל</option>
-                  {trainers.map(t => (
-                    <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>
-                  ))}
-                </NativeSelect.Field>
-              </NativeSelect.Root>
-            </Box>
-          </Flex>
-          <Button onClick={() => { setShowForm(true); setForm(initialFormState); setEditId(null); }} colorPalette="brand">הוסף חוג</Button>
+  const columns = [
+    {
+      key: 'name',
+      label: 'שם חוג',
+      render: (cls) => (
+        <Flex align="center" gap={2}>
+          <Text color="gf.text" fontWeight="700">{cls.name}</Text>
+          {cls.isActive === false && <StatusBadge>לא פעיל</StatusBadge>}
         </Flex>
-
-        {loading ? (
-          <Flex justify="center" align="center" minH="200px">
-            <Spinner size="xl" color="brand.500" />
-            <Text ml={4} color="white">טוען...</Text>
-          </Flex>
-        ) : (
-          <Box overflowX="auto">
-            <Table.Root variant="outline" bg="dark.card">
-              <Table.Header>
-                <Table.Row>
-                  <Table.ColumnHeader color="brand.400">שם חוג</Table.ColumnHeader>
-                  <Table.ColumnHeader color="brand.400">מאמן</Table.ColumnHeader>
-                  <Table.ColumnHeader color="brand.400">חדר</Table.ColumnHeader>
-                  <Table.ColumnHeader color="brand.400">התחלה</Table.ColumnHeader>
-                  <Table.ColumnHeader color="brand.400">סיום</Table.ColumnHeader>
-                  <Table.ColumnHeader color="brand.400">משתתפים</Table.ColumnHeader>
-                  <Table.ColumnHeader color="brand.400">פעולות</Table.ColumnHeader>
-                </Table.Row>
-              </Table.Header>
-              <Table.Body>
-                {filteredClasses.map(cls => (
-                  <Table.Row key={cls.id}>
-                    <Table.Cell color="white">{cls.name}</Table.Cell>
-                    <Table.Cell color="white">{cls.trainerName}</Table.Cell>
-                    <Table.Cell color="white">{cls.roomName}</Table.Cell>
-                    <Table.Cell color="white">{new Date(cls.startTime).toLocaleString('he-IL')}</Table.Cell>
-                    <Table.Cell color="white">{new Date(cls.endTime).toLocaleString('he-IL')}</Table.Cell>
-                    <Table.Cell color="white">{cls.registeredCount} / {cls.maxCapacity}</Table.Cell>
-                    <Table.Cell>
-                      <Flex gap={2}>
-                        <Button size="xs" variant="outline" onClick={() => handleEdit(cls)}>ערוך</Button>
-                        <Button size="xs" colorPalette="red" variant="ghost" onClick={() => handleDelete(cls.id)}>מחק</Button>
-                      </Flex>
-                    </Table.Cell>
-                  </Table.Row>
-                ))}
-              </Table.Body>
-            </Table.Root>
+      ),
+    },
+    { key: 'trainerName', label: 'מאמן' },
+    { key: 'roomName', label: 'חדר' },
+    { key: 'startTime', label: 'התחלה', render: (cls) => formatDateTime(cls.startTime) },
+    { key: 'endTime', label: 'סיום', render: (cls) => formatDateTime(cls.endTime) },
+    {
+      key: 'registered',
+      label: 'משתתפים',
+      render: (cls) => {
+        const fill = cls.maxCapacity ? Math.min(100, Math.round(((cls.registeredCount || 0) / cls.maxCapacity) * 100)) : 0;
+        return (
+          <Box minW="90px">
+            <Text as="span" dir="ltr" display="block" mb={1}>{cls.registeredCount} / {cls.maxCapacity}</Text>
+            <Box h="5px" borderRadius="full" bg="#3b4547" overflow="hidden">
+              <Box w={`${fill}%`} h="full" bg="brand.500" borderRadius="full" />
+            </Box>
           </Box>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      label: 'פעולות',
+      render: (cls) => (
+        <Flex gap={2}>
+          <Button {...outlineButton} {...smallButton} onClick={() => handleEdit(cls)}><LuPencil aria-hidden="true" /> ערוך</Button>
+          <Button {...outlineButton} {...smallButton} {...dangerOutline} onClick={() => setDeleting(cls)}><LuTrash2 aria-hidden="true" /> מחק</Button>
+        </Flex>
+      ),
+    },
+  ];
+
+  return (
+    <PageShell
+      title="ניהול חוגים"
+      subtitle={`${filteredClasses.length} חוגים`}
+      aside={
+        <Button {...primaryButton} onClick={() => { setShowForm(true); setForm(initialFormState); setEditId(null); }}>
+          <LuCirclePlus aria-hidden="true" /> הוסף חוג
+        </Button>
+      }
+    >
+      <Flex align="center" gap={3} mb={5} maxW="360px">
+        <Text color="gf.muted" whiteSpace="nowrap">סנן לפי מאמן:</Text>
+        <Box flex="1">
+          <SelectInputField aria-label="סנן לפי מאמן" value={selectedTrainer} onChange={e => setSelectedTrainer(e.target.value)}>
+            <option value="">הכל</option>
+            {trainers.map(t => (
+              <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>
+            ))}
+          </SelectInputField>
+        </Box>
+      </Flex>
+
+      {loading ? <LoadingState text="טוען..." /> : <DataTable columns={columns} rows={filteredClasses} caption="רשימת חוגים" emptyText="לא נמצאו חוגים." />}
+
+      <FormDialog
+        open={showForm}
+        onClose={() => setShowForm(false)}
+        title={editId ? 'עריכת חוג' : 'הוספת חוג'}
+        submitLabel={editId ? 'עדכן' : 'הוסף'}
+        onSubmit={handleSubmit}
+        submitting={saving}
+        submitDisabled={!formComplete}
+      >
+        <InputField label="שם חוג" name="name" value={form.name} onChange={handleChange} required />
+        <TextareaField label="תיאור" name="description" value={form.description || ''} onChange={handleChange} rows={2} />
+        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+          <InputField label="שעה התחלה" name="start_time" type="datetime-local" value={form.start_time} onChange={handleChange} required />
+          <InputField label="שעה סיום" name="end_time" type="datetime-local" value={form.end_time} onChange={handleChange} required />
+        </SimpleGrid>
+        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+          <SelectInputField label="חדר" name="room_id" value={form.room_id} onChange={handleChange} required>
+            <option value="">בחר חדר</option>
+            {rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+          </SelectInputField>
+          <SelectInputField label="מאמן" name="trainer_id" value={form.trainer_id} onChange={handleChange} required>
+            <option value="">בחר מאמן</option>
+            {trainers.map(t => <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>)}
+          </SelectInputField>
+        </SimpleGrid>
+        <InputField label="מקסימום משתתפים" name="max_capacity" type="number" min={1} value={form.max_capacity} onChange={handleChange} required />
+        {editId && (
+          <Checkbox.Root
+            checked={form.is_active}
+            onCheckedChange={(e) => setForm(f => ({ ...f, is_active: !!e.checked }))}
+            colorPalette="brand"
+          >
+            <Checkbox.HiddenInput />
+            <Checkbox.Control borderColor="#4a5452" />
+            <Checkbox.Label color="gf.text">פעיל</Checkbox.Label>
+          </Checkbox.Root>
         )}
+      </FormDialog>
 
-        <Dialog.Root open={showForm} onOpenChange={() => setShowForm(false)}>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content bg="dark.card" borderColor="dark.border">
-              <Dialog.CloseTrigger color="gray.400" />
-              <Dialog.Header>
-                <Dialog.Title color="brand.400">{editId ? 'עריכת חוג' : 'הוספת חוג חדש'}</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                <form onSubmit={handleSubmit}>
-                  <Flex direction="column" gap={4}>
-                    <Field.Root required>
-                      <Field.Label color="gray.300">שם חוג</Field.Label>
-                      <Input name="name" value={form.name} onChange={handleChange} bg="dark.bg" color="white" borderColor="dark.border" />
-                    </Field.Root>
-                    <Field.Root>
-                      <Field.Label color="gray.300">תיאור</Field.Label>
-                      <Input name="description" value={form.description} onChange={handleChange} bg="dark.bg" color="white" borderColor="dark.border" />
-                    </Field.Root>
-                    <SimpleGrid columns={2} gap={4}>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">שעה התחלה</Field.Label>
-                        <Input name="start_time" type="datetime-local" value={form.start_time} onChange={handleChange} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">שעה סיום</Field.Label>
-                        <Input name="end_time" type="datetime-local" value={form.end_time} onChange={handleChange} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                    </SimpleGrid>
-                    <SimpleGrid columns={2} gap={4}>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">חדר</Field.Label>
-                        <NativeSelect.Root>
-                          <NativeSelect.Field name="room_id" value={form.room_id} onChange={handleChange} bg="dark.bg" color="white" borderColor="dark.border">
-                            <option value="">בחר חדר</option>
-                            {rooms.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
-                          </NativeSelect.Field>
-                        </NativeSelect.Root>
-                      </Field.Root>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">מאמן</Field.Label>
-                        <NativeSelect.Root>
-                          <NativeSelect.Field name="trainer_id" value={form.trainer_id} onChange={handleChange} bg="dark.bg" color="white" borderColor="dark.border">
-                            <option value="">בחר מאמן</option>
-                            {trainers.map(t => <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>)}
-                          </NativeSelect.Field>
-                        </NativeSelect.Root>
-                      </Field.Root>
-                    </SimpleGrid>
-                    <Field.Root required>
-                      <Field.Label color="gray.300">מקסימום משתתפים</Field.Label>
-                      <Input name="max_capacity" type="number" value={form.max_capacity} onChange={handleChange} min="1" bg="dark.bg" color="white" borderColor="dark.border" />
-                    </Field.Root>
-
-                    <Checkbox.Root
-                      checked={form.is_active}
-                      onCheckedChange={(e) => setForm(f => ({ ...f, is_active: e.checked }))}
-                      colorPalette="brand"
-                    >
-                      <Checkbox.HiddenInput />
-                      <Checkbox.Control />
-                      <Checkbox.Label color="white">פעיל</Checkbox.Label>
-                    </Checkbox.Root>
-
-                    <Button type="submit" colorPalette="brand" w="full" mt={4}>{editId ? 'עדכן' : 'הוסף'}</Button>
-                  </Flex>
-                </form>
-              </Dialog.Body>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Dialog.Root>
-      </Container>
-    </Box>
+      <FormDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title="מחיקת חוג"
+        submitLabel="מחק"
+        onSubmit={handleDelete}
+        danger
+      >
+        <Text color="gf.soft">האם למחוק את החוג {deleting?.name}?</Text>
+      </FormDialog>
+    </PageShell>
   );
 }

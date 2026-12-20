@@ -306,7 +306,7 @@ const createPricingSchema = Joi.object({
         'number.positive': 'משך המנוי חייב להיות מספר חיובי',
         'any.required': 'משך המנוי הוא שדה חובה'
     }),
-    max_classes_per_month: Joi.number().integer().min(0).optional().messages({
+    max_classes_per_month: Joi.number().integer().min(0).allow(null).optional().messages({
         'number.base': 'מספר החוגים המקסימלי חייב להיות מספר',
         'number.integer': 'מספר החוגים המקסימלי חייב להיות מספר שלם',
         'number.min': 'מספר החוגים המקסימלי לא יכול להיות שלילי'
@@ -335,7 +335,7 @@ const updatePricingSchema = Joi.object({
         'number.integer': 'משך המנוי חייב להיות מספר שלם',
         'number.positive': 'משך המנוי חייב להיות מספר חיובי'
     }),
-    max_classes_per_month: Joi.number().integer().min(0).optional().messages({
+    max_classes_per_month: Joi.number().integer().min(0).allow(null).optional().messages({
         'number.base': 'מספר החוגים המקסימלי חייב להיות מספר',
         'number.integer': 'מספר החוגים המקסימלי חייב להיות מספר שלם',
         'number.min': 'מספר החוגים המקסימלי לא יכול להיות שלילי'
