@@ -1,234 +1,190 @@
 import React from 'react';
-import { Link as RouterLink } from 'react-router-dom';
-import {
-  Box,
-  Flex,
-  Link,
-  Button,
-  IconButton,
-  Drawer,
-  Stack,
-  Icon,
-} from '@chakra-ui/react';
-import { FaUserCircle, FaBars } from 'react-icons/fa';
-import { LuDumbbell } from 'react-icons/lu';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Box, Flex, Link, Button, IconButton, Drawer, Stack, CloseButton } from '@chakra-ui/react';
+import { LuDumbbell, LuMenu, LuUser, LuLogOut } from 'react-icons/lu';
 import { useAuth } from '../hooks/useAuth';
+import { primaryButton, outlineButton } from './ui/buttonStyles';
+
+// קישורי התפריט לכל תפקיד
+const roleLinks = {
+  admin: [
+    { to: '/admin/dashboard', label: 'לוח בקרה' },
+    { to: '/admin/users', label: 'משתמשים' },
+    { to: '/admin/classes', label: 'חוגים' },
+    { to: '/admin/packages', label: 'מנויים' },
+    { to: '/admin/payments', label: 'תשלומים' },
+    { to: '/admin/broadcast-messages', label: 'הודעות' },
+  ],
+  trainer: [
+    { to: '/trainer/dashboard', label: 'לוח בקרה' },
+    { to: '/trainer/schedule', label: 'מערכת שעות' },
+    { to: '/trainer/classes', label: 'החוגים שלי' },
+    { to: '/trainer/messages', label: 'הודעות' },
+  ],
+  trainee: [
+    { to: '/trainee/dashboard', label: 'לוח בקרה' },
+    { to: '/trainee/classes', label: 'חוגים' },
+    { to: '/trainee/schedule', label: 'המערכת שלי' },
+    { to: '/trainee/subscription', label: 'המנוי שלי' },
+    { to: '/trainee/messages', label: 'הודעות' },
+  ],
+};
+
+const guestLinks = [
+  { to: '/', label: 'דף הבית' },
+  { to: '/#classes', label: 'שיעורים' },
+];
+
+const smallButton = { h: '40px', px: 4, fontSize: 'sm' };
+
+function NavLink({ to, label, active, onClick, block = false }) {
+  return (
+    <Link
+      asChild
+      px={3}
+      py={2}
+      borderRadius="10px"
+      fontSize={block ? 'md' : 'sm'}
+      fontWeight={active ? '700' : '500'}
+      color={active ? 'brand.400' : 'gf.soft'}
+      bg={active ? 'gf.mint' : 'transparent'}
+      display={block ? 'block' : 'inline-flex'}
+      textDecoration="none"
+      _hover={{ textDecoration: 'none', color: 'gf.text', bg: active ? 'gf.mint' : '#262d2f' }}
+      _focusVisible={{ outline: '2px solid', outlineColor: 'brand.400', outlineOffset: '2px' }}
+    >
+      <RouterLink to={to} onClick={onClick} aria-current={active ? 'page' : undefined}>
+        {label}
+      </RouterLink>
+    </Link>
+  );
+}
 
 export default function Navbar({ onLogout }) {
   const { isAuthenticated, user } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
+  const location = useLocation();
 
-  const getHomePath = () => {
-    if (!user) return '/';
-    switch (user.user_type) {
-      case 'admin':
-        return '/admin/dashboard';
-      case 'trainer':
-        return '/trainer/dashboard';
-      case 'trainee':
-        return '/trainee/dashboard';
-      default:
-        return '/';
-    }
-  };
-
-  const navLinks = isAuthenticated
-    ? [
-      { to: getHomePath(), label: 'דף הבית' },
-      { to: '/profile', label: 'פרופיל' },
-    ]
-    : [
-      { to: '/', label: 'דף הבית' },
-      { to: '/#classes', label: 'שיעורים' },
-    ];
+  const links = isAuthenticated ? roleLinks[user?.user_type] || [] : guestLinks;
+  const homePath = isAuthenticated ? links[0]?.to || '/' : '/';
+  const isActive = (to) => !to.includes('#') && location.pathname === to;
+  const close = () => setIsOpen(false);
 
   return (
     <Box
-      as="nav"
-      bg="dark.card"
-      px={4}
+      as="header"
+      bg="rgba(26, 31, 32, 0.92)"
+      backdropFilter="blur(10px)"
+      px={{ base: 4, md: 6 }}
       py={3}
       borderBottom="1px solid"
-      borderColor="dark.border"
+      borderColor="gf.line"
       position="sticky"
       top={0}
       zIndex={1000}
-      boxShadow="sm"
     >
-      <Flex h={16} alignItems="center" justifyContent="space-between" maxW="container.xl" mx="auto">
-        {/* Logo */}
-        <Link as={RouterLink} to={getHomePath()} _hover={{ textDecoration: 'none' }}>
-          <Flex alignItems="center" gap={2}>
-            <Flex w="40px" h="40px" borderRadius="lg" bg="brand.500" color="gray.900" align="center" justify="center" fontSize="22px" aria-hidden="true">
-              <LuDumbbell />
+      <Flex h={16} align="center" justify="space-between" maxW="1440px" mx="auto" gap={6}>
+        <Link asChild _hover={{ textDecoration: 'none' }} _focusVisible={{ outline: '2px solid', outlineColor: 'brand.400', outlineOffset: '4px', borderRadius: '12px' }}>
+          <RouterLink to={homePath} aria-label="GymFlow, לדף הבית">
+            <Flex align="center" gap={2}>
+              <Flex w="40px" h="40px" borderRadius="12px" bg="brand.500" color="#08210f" align="center" justify="center" fontSize="22px" aria-hidden="true">
+                <LuDumbbell />
+              </Flex>
+              <Box fontSize="22px" fontWeight="800" color="gf.text" dir="ltr">
+                Gym<Box as="span" color="brand.500">Flow</Box>
+              </Box>
             </Flex>
-            <Box fontSize="2xl" fontWeight="bold" color="brand.400">
-              GymFlow
-            </Box>
-          </Flex>
+          </RouterLink>
         </Link>
 
-        {/* Desktop Navigation */}
-        <Flex display={{ base: 'none', md: 'flex' }} alignItems="center" gap={6}>
-          {navLinks.map((link) => (
-            <Link
-              key={link.to}
-              as={RouterLink}
-              to={link.to}
-              px={3}
-              py={2}
-              rounded="md"
-              color="gray.300"
-              _hover={{
-                textDecoration: 'none',
-                bg: 'dark.bg',
-                color: 'brand.400',
-              }}
-              fontWeight="medium"
-            >
-              {link.label}
-            </Link>
+        {/* תפריט במסך רחב */}
+        <Flex as="nav" aria-label="ניווט ראשי" display={{ base: 'none', lg: 'flex' }} align="center" gap={1} flex="1">
+          {links.map((link) => (
+            <NavLink key={link.to} {...link} active={isActive(link.to)} />
           ))}
+        </Flex>
 
+        <Flex display={{ base: 'none', lg: 'flex' }} align="center" gap={2}>
           {isAuthenticated ? (
             <>
-              <Link as={RouterLink} to="/profile" aria-label="פרופיל">
-                <Icon as={FaUserCircle} boxSize={6} color="brand.400" _hover={{ color: 'brand.500' }} />
-              </Link>
-              <Button
-                onClick={onLogout}
-                variant="outline"
-                colorPalette="brand"
-                size="sm"
-                borderColor="brand.400"
-                color="brand.400"
-                _hover={{ bg: 'brand.400', color: 'gray.900' }}
-              >
-                התנתק
+              <Button asChild {...outlineButton} {...smallButton} borderColor="gf.line" color="gf.soft" _hover={{ borderColor: 'brand.400', color: 'brand.400', bg: 'transparent' }}>
+                <RouterLink to="/profile" aria-current={isActive('/profile') ? 'page' : undefined}>
+                  <LuUser aria-hidden="true" />
+                  {[user?.first_name, user?.last_name].filter(Boolean).join(' ') || 'פרופיל'}
+                </RouterLink>
               </Button>
+              <IconButton
+                onClick={onLogout}
+                aria-label="התנתקות"
+                title="התנתקות"
+                variant="ghost"
+                color="gf.muted"
+                borderRadius="10px"
+                h="40px"
+                minW="40px"
+                _hover={{ bg: '#262d2f', color: 'gf.text' }}
+              >
+                <LuLogOut />
+              </IconButton>
             </>
           ) : (
             <>
-              <Button
-                as={RouterLink}
-                to="/login"
-                variant="ghost"
-                colorPalette="brand"
-                size="sm"
-                color="brand.400"
-                _hover={{ bg: 'dark.bg' }}
-              >
-                התחבר
-              </Button>
-              <Button
-                as={RouterLink}
-                to="/register"
-                colorPalette="brand"
-                size="sm"
-              >
-                הרשם
+              <NavLink to="/login" label="התחבר" active={isActive('/login')} />
+              <Button asChild {...primaryButton} {...smallButton}>
+                <RouterLink to="/register">הרשם</RouterLink>
               </Button>
             </>
           )}
         </Flex>
 
-        {/* Mobile menu button */}
+        {/* כפתור תפריט בטלפון */}
         <IconButton
-          display={{ base: 'flex', md: 'none' }}
+          display={{ base: 'flex', lg: 'none' }}
           onClick={() => setIsOpen(true)}
-          variant="ghost"
           aria-label="פתיחת תפריט"
+          bg="gf.mint"
           color="brand.400"
+          borderRadius="12px"
+          h="44px"
+          minW="44px"
+          _hover={{ bg: '#24402c' }}
         >
-          <FaBars />
+          <LuMenu />
         </IconButton>
       </Flex>
 
-      {/* Mobile Navigation Drawer */}
-      <Drawer.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)} placement="right">
-        <Drawer.Backdrop />
+      {/* תפריט נפתח בטלפון */}
+      <Drawer.Root open={isOpen} onOpenChange={(e) => setIsOpen(e.open)} placement="end">
+        <Drawer.Backdrop bg="rgba(0,0,0,0.6)" />
         <Drawer.Positioner>
-          <Drawer.Content bg="dark.card" borderLeft="1px solid" borderColor="dark.border">
-            <Drawer.Header borderBottom="1px solid" borderColor="dark.border">
-              <Drawer.Title color="brand.400">תפריט</Drawer.Title>
-              <Drawer.CloseTrigger />
+          <Drawer.Content bg="dark.card" borderInlineStart="1px solid" borderColor="gf.line" color="gf.text">
+            <Drawer.Header borderBottom="1px solid" borderColor="gf.line" display="flex" justifyContent="space-between" alignItems="center">
+              <Drawer.Title fontWeight="800" color="gf.text">תפריט</Drawer.Title>
+              <Drawer.CloseTrigger asChild position="static">
+                <CloseButton aria-label="סגירת התפריט" size="sm" color="gf.muted" _hover={{ bg: '#2f3739', color: 'gf.text' }} />
+              </Drawer.CloseTrigger>
             </Drawer.Header>
             <Drawer.Body>
-              <Stack gap={4} mt={4}>
-                {navLinks.map((link) => (
-                  <Link
-                    key={link.to}
-                    as={RouterLink}
-                    to={link.to}
-                    onClick={() => setIsOpen(false)}
-                    px={3}
-                    py={2}
-                    rounded="md"
-                    color="gray.300"
-                    _hover={{
-                      textDecoration: 'none',
-                      bg: 'dark.bg',
-                      color: 'brand.400',
-                    }}
-                    fontWeight="medium"
-                  >
-                    {link.label}
-                  </Link>
+              <Stack as="nav" aria-label="ניווט ראשי" gap={1} mt={2}>
+                {links.map((link) => (
+                  <NavLink key={link.to} {...link} active={isActive(link.to)} onClick={close} block />
                 ))}
-
+                {isAuthenticated && (
+                  <NavLink to="/profile" label="פרופיל" active={isActive('/profile')} onClick={close} block />
+                )}
+              </Stack>
+              <Stack gap={3} mt={6} pt={6} borderTop="1px solid" borderColor="gf.line">
                 {isAuthenticated ? (
-                  <>
-                    <Link
-                      as={RouterLink}
-                      to="/profile"
-                      onClick={() => setIsOpen(false)}
-                      px={3}
-                      py={2}
-                      rounded="md"
-                      color="gray.300"
-                      _hover={{
-                        textDecoration: 'none',
-                        bg: 'dark.bg',
-                        color: 'brand.400',
-                      }}
-                      fontWeight="medium"
-                    >
-                      פרופיל
-                    </Link>
-                    <Button
-                      onClick={() => {
-                        onLogout();
-                        setIsOpen(false);
-                      }}
-                      variant="outline"
-                      colorPalette="brand"
-                      borderColor="brand.400"
-                      color="brand.400"
-                      _hover={{ bg: 'brand.400', color: 'gray.900' }}
-                    >
-                      התנתק
-                    </Button>
-                  </>
+                  <Button {...outlineButton} onClick={() => { onLogout(); close(); }}>
+                    <LuLogOut aria-hidden="true" /> התנתק
+                  </Button>
                 ) : (
                   <>
-                    <Button
-                      as={RouterLink}
-                      to="/login"
-                      onClick={() => setIsOpen(false)}
-                      variant="ghost"
-                      colorPalette="brand"
-                      color="brand.400"
-                      _hover={{ bg: 'dark.bg' }}
-                    >
-                      התחבר
+                    <Button asChild {...outlineButton}>
+                      <RouterLink to="/login" onClick={close}>התחבר</RouterLink>
                     </Button>
-                    <Button
-                      as={RouterLink}
-                      to="/register"
-                      onClick={() => setIsOpen(false)}
-                      colorPalette="brand"
-                    >
-                      הרשם
+                    <Button asChild {...primaryButton}>
+                      <RouterLink to="/register" onClick={close}>הרשם</RouterLink>
                     </Button>
                   </>
                 )}

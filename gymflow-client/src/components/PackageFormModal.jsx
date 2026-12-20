@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import './css/PackageFormModal.css';
 
 export default function PackageFormModal({ open, onClose, onSubmit, initialData }) {
   const [form, setForm] = useState(() => initialData || {

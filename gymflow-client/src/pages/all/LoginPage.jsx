@@ -2,21 +2,11 @@ import React, { useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 import { jwtDecode } from 'jwt-decode';
-import {
-    Box,
-    Container,
-    Heading,
-    Field,
-    Input,
-    Button,
-    Alert,
-    Icon,
-    Link,
-    Stack,
-    Text,
-    Card,
-} from '@chakra-ui/react';
-import { FaExclamationCircle } from 'react-icons/fa';
+import { Flex, Button, Link, Text } from '@chakra-ui/react';
+import AuthLayout from '../../components/ui/AuthLayout';
+import FormAlert from '../../components/ui/FormAlert';
+import { InputField } from '../../components/ui/FormFields';
+import { primaryButton } from '../../components/ui/buttonStyles';
 
 function LoginPage() {
     const [email, setEmail] = useState('');
@@ -48,77 +38,50 @@ function LoginPage() {
                 msg += `\n${err.message}`;
             }
             setError(msg);
-            console.error(err);
         }
     };
 
     return (
-        <Box bg="dark.bg" minH="100vh" py={20}>
-            <Container maxW="container.sm">
-                <Stack direction="column" gap={8}>
-                    <Heading color="brand.500">התחברות ל־GymFlow</Heading>
-                    <Card.Root w="full" bg="dark.card" borderColor="dark.border" borderWidth="1px">
-                        <Card.Body>
-                            <form onSubmit={handleSubmit}>
-                                <Stack direction="column" gap={4}>
-                                    <Field.Root required>
-                                        <Field.Label color="brand.400">אימייל</Field.Label>
-                                        <Input
-                                            type="email"
-                                            value={email}
-                                            onChange={(e) => setEmail(e.target.value)}
-                                            bg="dark.bg"
-                                            borderColor="dark.border"
-                                            _focus={{ borderColor: 'brand.400', boxShadow: '0 0 0 1px var(--chakra-colors-brand-400)' }}
-                                            color="white"
-                                        />
-                                    </Field.Root>
+        <AuthLayout
+            title="התחברות ל־GymFlow"
+            footer={
+                <Text color="gf.muted">
+                    עדיין אין לך חשבון?{' '}
+                    <Link asChild color="brand.400" fontWeight="700">
+                        <RouterLink to="/register">להרשמה</RouterLink>
+                    </Link>
+                </Text>
+            }
+        >
+            <form onSubmit={handleSubmit}>
+                <Flex direction="column" gap={5}>
+                    <InputField
+                        label="אימייל"
+                        type="email"
+                        autoComplete="email"
+                        dir="ltr"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                    />
+                    <InputField
+                        label="סיסמה"
+                        type="password"
+                        autoComplete="current-password"
+                        dir="ltr"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        required
+                    />
 
-                                    <Field.Root required>
-                                        <Field.Label color="brand.400">סיסמה</Field.Label>
-                                        <Input
-                                            type="password"
-                                            value={password}
-                                            onChange={(e) => setPassword(e.target.value)}
-                                            bg="dark.bg"
-                                            borderColor="dark.border"
-                                            _focus={{ borderColor: 'brand.400', boxShadow: '0 0 0 1px var(--chakra-colors-brand-400)' }}
-                                            color="white"
-                                        />
-                                    </Field.Root>
+                    {error && <FormAlert>{error}</FormAlert>}
 
-                                    {error && (
-                                        <Alert.Root status="error">
-                                            <Alert.Indicator>
-                                                <Icon as={FaExclamationCircle} />
-                                            </Alert.Indicator>
-                                            <Alert.Title>{error}</Alert.Title>
-                                        </Alert.Root>
-                                    )}
-
-                                    <Button
-                                        type="submit"
-                                        colorPalette="brand"
-                                        w="full"
-                                        size="lg"
-                                        mt={4}
-                                    >
-                                        התחברות
-                                    </Button>
-
-                                    <Text color="gray.400" pt={2}>
-                                        עדיין אין לך חשבון?{' '}
-                                        <Link asChild color="brand.400">
-                                            <RouterLink to="/register">להרשמה</RouterLink>
-                                        </Link>
-                                    </Text>
-                                </Stack>
-                            </form>
-                        </Card.Body>
-                    </Card.Root>
-                </Stack>
-            </Container>
-        </Box>
+                    <Button type="submit" {...primaryButton} h="52px" w="full" mt={2}>
+                        התחברות
+                    </Button>
+                </Flex>
+            </form>
+        </AuthLayout>
     );
 }
 
