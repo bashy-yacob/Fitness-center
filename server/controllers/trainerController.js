@@ -1,5 +1,6 @@
 // server/controllers/trainerController.js
 import * as trainerService from '../services/trainerService.js';
+import classService from '../services/classService.js';
 
 export async function getTrainerDashboardSummary(req, res, next) {
   try {
@@ -96,8 +97,11 @@ export async function sendMessageToAdmin(req, res, next) {
 export async function createClassByTrainer(req, res, next) {
   try {
     const trainerId = parseInt(req.params.trainerId);
-    const classData = { ...req.body, trainer_id: trainerId };
-    const classId = await import('../services/classService.js').then(m => m.createClass(classData));
+    // מאמן יכול ליצור חוג רק בשם עצמו
+    if (req.user.id !== trainerId) {
+      return res.status(403).json({ message: 'Forbidden: trainers can only create their own classes' });
+    }
+    const classId = await classService.create({ ...req.body, trainer_id: trainerId });
     res.status(201).json({ message: 'Class created successfully', classId });
   } catch (err) {
     next(err);

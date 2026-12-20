@@ -1,4 +1,5 @@
 import express from 'express';
+import { validate, createClassSchema } from '../middleware/validationMiddleware.js';
 import * as trainerController from '../controllers/trainerController.js';
 import { verifyToken, isTrainer } from '../middleware/authMiddleware.js';
 
@@ -21,7 +22,12 @@ router.post('/:trainerId/messages/send-admin', verifyToken, isTrainer, trainerCo
 // שליפת הודעות שנשלחו
 router.get('/:trainerId/messages/sent', verifyToken, isTrainer, trainerController.getSentMessages);
 // יצירת חוג ע"י מאמן
-router.post('/:trainerId/classes', verifyToken, isTrainer, trainerController.createClassByTrainer);
+// מזהה המאמן מגיע מהכתובת, ולכן מוסיפים אותו לגוף הבקשה לפני הוולידציה
+const withTrainerId = (req, res, next) => {
+  req.body = { ...req.body, trainer_id: parseInt(req.params.trainerId) };
+  next();
+};
+router.post('/:trainerId/classes', verifyToken, isTrainer, withTrainerId, validate(createClassSchema), trainerController.createClassByTrainer);
 // סטטיסטיקות למאמן
 router.get('/:trainerId/stats/attendance-summary', verifyToken, isTrainer, trainerController.getAttendanceSummary);
 router.get('/:trainerId/stats/by-trainee', verifyToken, isTrainer, trainerController.getStatsPerTrainee);

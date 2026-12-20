@@ -36,10 +36,13 @@ export async function getUpcomingClasses(trainerId) {
   const conn = await pool.getConnection();
   try {
     const [rows] = await conn.execute(
-      `SELECT id, name, start_time, end_time
-       FROM classes
-       WHERE trainer_id = ? AND start_time > NOW() AND is_active = 1
-       ORDER BY start_time ASC
+      `SELECT c.id, c.name, c.description, c.start_time, c.end_time, c.room_id, c.max_capacity,
+              r.name AS room_name,
+              (SELECT COUNT(*) FROM class_registrations cr WHERE cr.class_id = c.id AND cr.status = 'registered') AS registered_count
+       FROM classes c
+       LEFT JOIN rooms r ON r.id = c.room_id
+       WHERE c.trainer_id = ? AND c.start_time > NOW() AND c.is_active = 1
+       ORDER BY c.start_time ASC
        LIMIT 5`,
       [trainerId]
     );

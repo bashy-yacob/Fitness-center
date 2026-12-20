@@ -14,6 +14,7 @@ export default function FormDialog({
     submitDisabled = false,
     error,
     danger = false,
+    hideCancel = false,
 }) {
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -51,7 +52,7 @@ export default function FormDialog({
                         </Flex>
                     </Dialog.Body>
                     <Dialog.Footer gap={3}>
-                        <Button {...outlineButton} type="button" onClick={onClose}>ביטול</Button>
+                        {!hideCancel && <Button {...outlineButton} type="button" onClick={onClose}>ביטול</Button>}
                         <Button
                             {...primaryButton}
                             {...(danger ? { bg: 'red.500', borderColor: 'red.500', color: 'white', _hover: { bg: 'red.600', borderColor: 'red.600', color: 'white' } } : {})}

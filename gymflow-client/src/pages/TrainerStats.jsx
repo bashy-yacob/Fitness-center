@@ -1,14 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { Bar, Pie } from 'react-chartjs-2';
+import { Bar, Doughnut } from 'react-chartjs-2';
 import 'chart.js/auto';
+import { Box, SimpleGrid, Text } from '@chakra-ui/react';
 import { useAuth } from '../hooks/useAuth';
 import apiService from '../api/apiService';
-import { Box, Container, Heading, SimpleGrid, Flex, Spinner, Table, Text, Card } from '@chakra-ui/react';
+import { PageShell, LoadingState, EmptyState, ErrorState, Panel, PanelTitle } from '../components/ui/Page';
+import DataTable from '../components/ui/DataTable';
+
+const gridColor = '#2f3739';
 
 const TrainerStats = () => {
   const [attendanceSummary, setAttendanceSummary] = useState(null);
   const [statsPerTrainee, setStatsPerTrainee] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const { user } = useAuth();
   const trainerId = user?.id;
 
@@ -23,8 +28,8 @@ const TrainerStats = () => {
         ]);
         setAttendanceSummary(attendanceRes);
         setStatsPerTrainee(traineeRes);
-      } catch (err) {
-        // handle error
+      } catch {
+        setError('שגיאה בטעינת הסטטיסטיקות');
       }
       setLoading(false);
     };
@@ -32,20 +37,15 @@ const TrainerStats = () => {
   }, [trainerId]);
 
   if (loading) {
-    return (
-      <Flex justify="center" align="center" minH="50vh">
-        <Spinner size="xl" color="brand.500" />
-        <Text ml={4} color="white">טוען נתונים...</Text>
-      </Flex>
-    );
+    return <PageShell><LoadingState /></PageShell>;
+  }
+
+  if (error) {
+    return <PageShell title="סטטיסטיקות מאמן"><ErrorState>{error}</ErrorState></PageShell>;
   }
 
   if (!attendanceSummary || !statsPerTrainee) {
-    return (
-      <Flex justify="center" mt={10}>
-        <Text color="gray.500">לא נמצאו נתונים</Text>
-      </Flex>
-    );
+    return <PageShell title="סטטיסטיקות מאמן"><Panel><EmptyState>לא נמצאו נתונים</EmptyState></Panel></PageShell>;
   }
 
   const barData = {
@@ -54,7 +54,9 @@ const TrainerStats = () => {
       {
         label: 'מספר משתתפים',
         data: attendanceSummary?.counts,
-        backgroundColor: 'rgba(75,192,192,0.6)',
+        backgroundColor: '#22db47',
+        borderRadius: 10,
+        maxBarThickness: 56,
       },
     ],
   };
@@ -64,61 +66,63 @@ const TrainerStats = () => {
     datasets: [
       {
         data: attendanceSummary?.attendancePie,
-        backgroundColor: ['#36A2EB', '#FF6384'],
+        backgroundColor: ['#22db47', '#3b4547'],
+        borderColor: '#22282a',
+        borderWidth: 4,
       },
     ],
   };
 
+  const barOptions = {
+    maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#c4cbc8' } },
+      y: { grid: { color: gridColor }, border: { display: false }, ticks: { color: '#8a9591', precision: 0 } },
+    },
+  };
+
+  const pieOptions = {
+    maintainAspectRatio: false,
+    cutout: '62%',
+    plugins: { legend: { position: 'bottom', labels: { color: '#c4cbc8', usePointStyle: true, padding: 20 } } },
+  };
+
+  const trainees = statsPerTrainee?.trainees || [];
+  const hasAttendance = (attendanceSummary?.attendancePie || []).some((n) => Number(n) > 0);
+  const columns = [
+    { key: 'name', label: 'שם מתאמן', render: (t) => <Text as="span" color="gf.text" fontWeight="700">{t.name}</Text> },
+    { key: 'total', label: 'מספר חוגים' },
+    { key: 'present', label: 'נוכח', render: (t) => <Text as="span" color="brand.400" fontWeight="700">{t.present}</Text> },
+    { key: 'absent', label: 'היעדר' },
+  ];
+
   return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.xl">
-        <Heading mb={8} color="brand.500">סטטיסטיקות מאמן</Heading>
+    <PageShell title="סטטיסטיקות מאמן">
+      <SimpleGrid columns={{ base: 1, lg: 2 }} gap={5} mb={10}>
+        <Panel>
+          <PanelTitle>משתתפים לפי חוג</PanelTitle>
+          <Box h="300px">
+            <Bar data={barData} options={barOptions} role="img" aria-label="גרף עמודות של מספר המשתתפים בכל חוג" />
+          </Box>
+        </Panel>
+        <Panel>
+          <PanelTitle>נוכחות/היעדרות</PanelTitle>
+          {hasAttendance ? (
+            <Box h="300px">
+              <Doughnut data={pieData} options={pieOptions} role="img" aria-label="גרף טבעת של נוכחות מול היעדרות" />
+            </Box>
+          ) : (
+            <Box h="300px" display="flex" alignItems="center" justifyContent="center">
+              <EmptyState>עדיין לא סומנה נוכחות בחוגים.</EmptyState>
+            </Box>
+          )}
+        </Panel>
+      </SimpleGrid>
 
-        <SimpleGrid columns={{ base: 1, md: 2 }} gap={8} mb={10}>
-          <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-            <Card.Body>
-              <Heading size="md" mb={4} color="brand.400">משתתפים לפי חוג</Heading>
-              <Box h="300px">
-                <Bar data={barData} options={{ maintainAspectRatio: false, plugins: { legend: { labels: { color: 'white' } } }, scales: { x: { ticks: { color: 'white' } }, y: { ticks: { color: 'white' } } } }} />
-              </Box>
-            </Card.Body>
-          </Card.Root>
-
-          <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-            <Card.Body>
-              <Heading size="md" mb={4} color="brand.400">נוכחות/היעדרות</Heading>
-              <Box h="300px" display="flex" justifyContent="center">
-                <Pie data={pieData} options={{ maintainAspectRatio: false, plugins: { legend: { labels: { color: 'white' } } } }} />
-              </Box>
-            </Card.Body>
-          </Card.Root>
-        </SimpleGrid>
-
-        <Heading size="lg" mb={6} color="brand.500">טבלת נוכחות לפי מתאמן</Heading>
-        <Box overflowX="auto">
-          <Table.Root variant="outline" bg="dark.card">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeader color="brand.400">שם מתאמן</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">מספר חוגים</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">נוכח</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">היעדר</Table.ColumnHeader>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {(statsPerTrainee?.trainees || []).map((t, i) => (
-                <Table.Row key={i}>
-                  <Table.Cell color="white">{t.name}</Table.Cell>
-                  <Table.Cell color="white">{t.total}</Table.Cell>
-                  <Table.Cell color="white">{t.present}</Table.Cell>
-                  <Table.Cell color="white">{t.absent}</Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
-        </Box>
-      </Container>
-    </Box>
+      <Text as="h2" fontSize="xl" fontWeight="800" color="gf.text" mb={4}>טבלת נוכחות לפי מתאמן</Text>
+      <DataTable columns={columns} rows={trainees} rowKey="name" caption="נוכחות לפי מתאמן" emptyText="אין נתוני נוכחות עדיין." />
+    </PageShell>
   );
 };
 
