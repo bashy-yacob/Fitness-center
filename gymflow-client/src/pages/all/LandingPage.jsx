@@ -8,24 +8,18 @@ import {
     Button,
     SimpleGrid,
     Flex,
-    Stack,
-    Icon,
     Accordion,
     Spinner,
-    VStack,
-    HStack,
-    Badge,
 } from '@chakra-ui/react';
 import { motion } from 'framer-motion';
 import PricingSection from '../../components/PricingSection';
+import HeroSection from '../../components/landing/HeroSection';
 import { classService } from '../../api/classService';
 import { useAuth } from '../../hooks/useAuth';
 import { LuDumbbell, LuUsers, LuTarget, LuClock, LuSmartphone, LuCupSoda } from 'react-icons/lu';
 
 // Motion components
 const MotionBox = motion.create(Box);
-const MotionHeading = motion.create(Heading);
-const MotionText = motion.create(Text);
 
 const LandingPage = () => {
     const [classes, setClasses] = useState([]);
@@ -78,72 +72,7 @@ const LandingPage = () => {
     return (
         <Box bg="dark.bg" minH="100vh" overflowX="hidden">
             {/* Hero Section */}
-            <Box
-                position="relative"
-                h={{ base: '500px', md: '800px' }}
-                backgroundImage="url('/images/cyril-saulnier-TsVN31Dzyv4-unsplash.jpg')"
-                backgroundSize="cover"
-                backgroundPosition="center"
-                display="flex"
-                alignItems="center"
-                justifyContent="center"
-                _before={{
-                    content: '""',
-                    position: 'absolute',
-                    top: 0,
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    bg: 'rgba(0, 0, 0, 0.6)',
-                }}
-            >
-                <Container maxW="container.lg" position="relative" zIndex={1} textAlign="center" color="white">
-                    <MotionHeading
-                        as="h1"
-                        size="4xl"
-                        mb={6}
-                        initial={{ opacity: 0, y: -20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.8 }}
-                        textShadow="2px 2px 4px rgba(0,0,0,0.5)"
-                    >
-                        ברוכים הבאים ל-GymFlow
-                    </MotionHeading>
-                    <MotionText
-                        fontSize={{ base: 'xl', md: '2xl' }}
-                        mb={8}
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.3, duration: 0.8 }}
-                        textShadow="1px 1px 2px rgba(0,0,0,0.5)"
-                    >
-                        הדרך שלך לכושר מושלם מתחילה כאן
-                    </MotionText>
-                    <Stack direction={{ base: 'column', sm: 'row' }} gap={4} justify="center">
-                        <Button
-                            as={RouterLink}
-                            to="/register"
-                            size="lg"
-                            colorPalette="brand"
-                            _hover={{ transform: 'translateY(-2px)', boxShadow: 'lg' }}
-                        >
-                            הצטרף עכשיו
-                        </Button>
-                        <Button
-                            as={RouterLink}
-                            to="/login"
-                            size="lg"
-                            variant="outline"
-                            colorPalette="brand"
-                            color="brand.400"
-                            borderColor="brand.400"
-                            _hover={{ bg: 'brand.400', color: 'gray.900' }}
-                        >
-                            התחבר
-                        </Button>
-                    </Stack>
-                </Container>
-            </Box>
+            <HeroSection />
 
             {/* Features Section */}
             <Box py={20} bg="dark.section">
