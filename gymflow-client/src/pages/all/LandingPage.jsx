@@ -14,9 +14,11 @@ import { motion, MotionConfig } from 'framer-motion';
 import PricingSection from '../../components/PricingSection';
 import HeroSection from '../../components/landing/HeroSection';
 import SectionHeader from '../../components/landing/SectionHeader';
+import ClassCard from '../../components/ui/ClassCard';
+import { outlineButton } from '../../components/ui/buttonStyles';
 import { classService } from '../../api/classService';
 import { useAuth } from '../../hooks/useAuth';
-import { LuDumbbell, LuUsers, LuTarget, LuClock, LuSmartphone, LuCupSoda, LuCalendarDays, LuMapPin, LuQuote, LuArrowLeft } from 'react-icons/lu';
+import { LuDumbbell, LuUsers, LuTarget, LuClock, LuSmartphone, LuCupSoda, LuQuote, LuArrowLeft } from 'react-icons/lu';
 
 // Motion components
 const MotionBox = motion.create(Box);
@@ -73,19 +75,6 @@ const LandingPage = () => {
         const el = document.getElementById(location.hash.slice(1));
         if (el) el.scrollIntoView({ behavior: 'smooth' });
     }, [location.hash, classesLoading]);
-
-    const classImages = [
-        'workout-5031071_1280.jpg',
-        'kelly-sikkema-IZOAOjvwhaM-unsplash.jpg',
-        'alora-griffiths-zEAX0E0KJxs-unsplash.jpg',
-        'samuel-girven-VJ2s0c20qCo-unsplash.jpg',
-        'fitness-4998981_1280.jpg',
-    ];
-
-    const formatClassTime = (iso) => {
-        if (!iso) return '';
-        return new Date(iso).toLocaleString('he-IL', { weekday: 'long', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-    };
 
     const handleClassRegister = () => {
         if (isAuthenticated) {
@@ -151,68 +140,18 @@ const LandingPage = () => {
                         <Text color="red.300">{classesError}</Text>
                     ) : (
                         <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-                            {classes.map((classItem, index) => {
-                                const registered = classItem.registeredCount || 0;
-                                const capacity = classItem.maxCapacity || 0;
-                                const fill = capacity ? Math.min(100, Math.round((registered / capacity) * 100)) : 0;
-                                return (
-                                    <Flex
-                                        key={classItem.id}
-                                        direction="column"
-                                        bg="dark.card"
-                                        borderRadius="20px"
-                                        border="1px solid #343b3d"
-                                        overflow="hidden"
-                                        transition="border-color 0.2s"
-                                        _hover={{ borderColor: 'brand.400' }}
-                                    >
-                                        <Box
-                                            aria-hidden="true"
-                                            h="160px"
-                                            bgImage={`url(/images/${classItem.image || classImages[index % classImages.length]})`}
-                                            bgSize="cover"
-                                            bgPosition="center"
-                                            position="relative"
-                                            _after={{ content: '""', position: 'absolute', inset: 0, bg: 'linear-gradient(to top, #22282a 0%, rgba(34,40,42,0.15) 60%)' }}
-                                        />
-                                        <Flex direction="column" flex="1" p={6} pt={2} gap={3}>
-                                            <Text as="h3" fontFamily="body" textShadow="none" letterSpacing="normal" fontSize="xl" fontWeight="700" color="#f3f5f4" m={0}>{classItem.name}</Text>
-                                            <Text color="#a9b2ae" lineHeight="1.6" lineClamp={2}>{classItem.description}</Text>
-                                            <Flex direction="column" gap={2} fontSize="sm" color="#c4cbc8" mt={1}>
-                                                <Flex align="center" gap={2}><LuCalendarDays aria-hidden="true" color="#5ad472" />{formatClassTime(classItem.startTime)}</Flex>
-                                                <Flex align="center" gap={2}><LuMapPin aria-hidden="true" color="#5ad472" />{classItem.roomName}{classItem.trainerName ? ` · ${classItem.trainerName}` : ''}</Flex>
-                                            </Flex>
-                                            <Box mt="auto" pt={3}>
-                                                <Flex justify="space-between" fontSize="sm" color="#98a29e" mb={2}>
-                                                    <Text>תפוסה</Text>
-                                                    <Text dir="ltr">{registered}/{capacity}</Text>
-                                                </Flex>
-                                                <Box h="6px" borderRadius="full" bg="#3b4547" overflow="hidden" mb={5}>
-                                                    <Box w={`${fill}%`} h="full" bg="brand.500" borderRadius="full" />
-                                                </Box>
-                                                <Button
-                                                    w="full"
-                                                    h="48px"
-                                                    borderRadius="12px"
-                                                    variant="outline"
-                                                    color="brand.400"
-                                                    borderColor="brand.400"
-                                                    bg="transparent"
-                                                    border="1.5px solid"
-                                                    fontSize="md"
-                                                    letterSpacing="normal"
-                                                    boxShadow="none"
-                                                    fontWeight="700"
-                                                    _hover={{ bg: 'brand.400', color: '#08210f' }}
-                                                    onClick={handleClassRegister}
-                                                >
-                                                    הרשם עכשיו
-                                                </Button>
-                                            </Box>
-                                        </Flex>
-                                    </Flex>
-                                );
-                            })}
+                            {classes.map((classItem, index) => (
+                                <ClassCard
+                                    key={classItem.id}
+                                    classItem={classItem}
+                                    index={index}
+                                    action={
+                                        <Button {...outlineButton} w="full" onClick={handleClassRegister}>
+                                            הרשם עכשיו
+                                        </Button>
+                                    }
+                                />
+                            ))}
                         </SimpleGrid>
                     )}
                 </Box>

@@ -27,6 +27,20 @@ const verifyToken = (req, res, next) => {
   }
 };
 
+// אימות לא מחייב: אם נשלח טוקן תקין, req.user מתמלא. בלי טוקן (או עם טוקן לא תקין) הבקשה ממשיכה כאורח.
+// משמש לנתיבים ציבוריים שמחזירים מידע נוסף למשתמש מחובר, כמו רשימת החוגים.
+const optionalAuth = (req, res, next) => {
+  const authHeader = req.header('Authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    try {
+      req.user = jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
+    } catch {
+      req.user = undefined;
+    }
+  }
+  next();
+};
+
 const isAdmin = (req, res, next) => {
   // עכשיו req.user קיים ויש לו את המידע מהטוקן
   if (req.user && req.user.user_type === 'admin') {
@@ -52,4 +66,4 @@ const isTrainee = (req, res, next) => {
   }
 };
 
-export { verifyToken, isAdmin, isTrainer, isTrainee };
+export { verifyToken, optionalAuth, isAdmin, isTrainer, isTrainee };

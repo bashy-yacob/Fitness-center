@@ -2,7 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import apiService from '../../api/apiService';
 import PaymentModal from '../../components/PaymentModal';
-import { Box, Container, Heading, Text, SimpleGrid, Button, Flex, Spinner, Alert, Card } from '@chakra-ui/react';
+import { Box, Text, SimpleGrid, Button, Flex, Spinner } from '@chakra-ui/react';
+import { LuCheck } from 'react-icons/lu';
+import PageHeader from '../../components/ui/PageHeader';
+import ClassCard from '../../components/ui/ClassCard';
+import PageToaster from '../../components/ui/PageToaster';
+import { primaryButton } from '../../components/ui/buttonStyles';
 import { createToaster } from '@chakra-ui/react';
 
 const toaster = createToaster({
@@ -67,49 +72,52 @@ function ClassesPage() {
 
     if (loading) {
         return (
-            <Flex justify="center" align="center" minH="100vh" bg="dark.bg">
+            <Flex justify="center" align="center" minH="60vh" gap={4} bg="dark.bg">
                 <Spinner size="xl" color="brand.500" />
-                <Text ml={4} color="white">טוען חוגים זמינים...</Text>
+                <Text color="#c4cbc8">טוען חוגים זמינים...</Text>
             </Flex>
         );
     }
 
+    const buttonFor = (cls) => {
+        const isProcessing = processingId === cls.id;
+        const label = isProcessing ? 'מעבד...' : (cls.isRegistered ? 'נרשמת' : (cls.availableSlots <= 0 ? 'מלא' : 'הירשם'));
+        const registeredStyle = cls.isRegistered
+            ? { _disabled: { bg: '#1d3324', borderColor: '#1d3324', color: '#5ad472', opacity: 1, cursor: 'default' } }
+            : {};
+        return (
+            <Button
+                {...primaryButton}
+                {...registeredStyle}
+                w="full"
+                onClick={() => handleOpenPaymentModal(cls)}
+                disabled={cls.availableSlots <= 0 || cls.isRegistered || isProcessing}
+                loading={isProcessing}
+            >
+                {cls.isRegistered && <LuCheck aria-hidden="true" />}
+                {label}
+            </Button>
+        );
+    };
+
     return (
-        <Box bg="dark.bg" minH="100vh" py={10}>
-            <Container maxW="container.xl">
-                <Heading mb={8} color="brand.500">חוגים פתוחים להרשמה</Heading>
+        <Box bg="dark.bg" minH="100vh" py={{ base: 8, md: 12 }}>
+            <Box maxW="1200px" mx="auto" px={{ base: 5, md: 10 }}>
+                <PageHeader
+                    title="חוגים פתוחים להרשמה"
+                    aside={<Text color="#8a9591" fontSize="sm">{classes.length} חוגים</Text>}
+                />
 
                 <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-                    {classes.map(cls => (
-                        <Card.Root key={cls.id} bg="dark.card" borderColor="dark.border" borderWidth="1px">
-                            <Card.Body>
-                                <Flex direction="column" gap={4}>
-                                    <Heading size="md" color="brand.400">{cls.name}</Heading>
-
-                                    <Box>
-                                        <Text color="gray.300">
-                                            <Text as="span" fontWeight="bold" color="brand.400">מאמן/ה:</Text> {cls.trainerName}
-                                        </Text>
-                                        <Text color="gray.300">
-                                            <Text as="span" fontWeight="bold" color="brand.400">תאריך ושעה:</Text> {new Date(cls.startTime).toLocaleString('he-IL')}
-                                        </Text>
-                                        <Text color="gray.300">
-                                            <Text as="span" fontWeight="bold" color="brand.400">מקומות פנויים:</Text> {cls.availableSlots} / {cls.maxCapacity}
-                                        </Text>
-                                    </Box>
-
-                                    <Button
-                                        onClick={() => handleOpenPaymentModal(cls)}
-                                        disabled={cls.availableSlots <= 0 || cls.isRegistered || processingId === cls.id}
-                                        colorPalette={cls.isRegistered ? 'green' : 'brand'}
-                                        loading={processingId === cls.id}
-                                        w="full"
-                                    >
-                                        {processingId === cls.id ? 'מעבד...' : (cls.isRegistered ? 'נרשמת' : (cls.availableSlots <= 0 ? 'מלא' : 'הירשם'))}
-                                    </Button>
-                                </Flex>
-                            </Card.Body>
-                        </Card.Root>
+                    {classes.map((cls, index) => (
+                        <ClassCard
+                            key={cls.id}
+                            classItem={cls}
+                            index={index}
+                            capacityLabel="מקומות פנויים"
+                            capacityText={`${cls.availableSlots} / ${cls.maxCapacity}`}
+                            action={buttonFor(cls)}
+                        />
                     ))}
                 </SimpleGrid>
 
@@ -120,7 +128,8 @@ function ClassesPage() {
                         onConfirm={handleConfirmPayment}
                     />
                 )}
-            </Container>
+            </Box>
+            <PageToaster toaster={toaster} />
         </Box>
     );
 }

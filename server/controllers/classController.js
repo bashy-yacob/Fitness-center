@@ -17,7 +17,8 @@ export async function getClassById(req, res, next) {
 
 export async function getAllClasses(req, res, next) {
     try {
-        const traineeId = req.user ? req.user.id : null;
+        // רק למתאמן מחובר מחשבים אם הוא כבר רשום לכל חוג
+        const traineeId = req.user?.user_type === 'trainee' ? req.user.id : null;
         const classes = await classService.getAllClasses(traineeId);
         res.status(200).json(classes);
     } catch (error) {

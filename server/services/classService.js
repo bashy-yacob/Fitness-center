@@ -1,6 +1,7 @@
 // services/classService.js
 import pool from '../config/db.js';
 import BaseService from './BaseService.js';
+import { AppError } from '../middleware/errorMiddleware.js';
 
 class ClassService extends BaseService {
   constructor() {

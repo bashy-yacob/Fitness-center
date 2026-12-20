@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Box, Flex, SimpleGrid, Text, Button, Spinner } from '@chakra-ui/react';
-import { LuCheck } from 'react-icons/lu';
+import { Box, Flex, SimpleGrid, Text, Spinner } from '@chakra-ui/react';
+import PricingCard from './ui/PricingCard';
 import { useAuth } from '../hooks/useAuth';
 import apiService from '../api/apiService';
 import SectionHeader from './landing/SectionHeader';
@@ -59,71 +59,15 @@ const PricingSection = () => {
           <Text color="red.300">{error}</Text>
         ) : (
           <SimpleGrid columns={{ base: 1, md: Math.min(subscriptionTypes.length, 3) }} gap={6} alignItems="stretch">
-            {subscriptionTypes.map((subType, index) => {
-              const highlighted = index === highlightIndex;
-              return (
-                <Flex
-                  key={subType.id}
-                  direction="column"
-                  bg="dark.card"
-                  border="1px solid"
-                  borderColor={highlighted ? 'brand.500' : '#343b3d'}
-                  borderRadius="20px"
-                  p={{ base: 6, md: 8 }}
-                  transition="transform 0.2s, border-color 0.2s"
-                  _hover={{ transform: 'translateY(-4px)', borderColor: 'brand.400' }}
-                >
-                  <Text as="h3" fontFamily="body" textShadow="none" letterSpacing="normal" fontSize="xl" fontWeight="700" color="#f3f5f4" m={0}>
-                    {subType.name}
-                  </Text>
-                  <Flex align="baseline" gap={2} mt={4} mb={6}>
-                    <Text fontSize="44px" fontWeight="800" lineHeight="1" color="brand.500">
-                      ₪{parseFloat(subType.price).toFixed(0)}
-                    </Text>
-                    <Text fontSize="md" color="#98a29e">/ {subType.duration_days} ימים</Text>
-                  </Flex>
-                  <Box as="ul" listStyleType="none" m={0} p={0} flex="1" mb={8}>
-                    {(subType.description || '').split('\n').filter(Boolean).map((feature, idx) => (
-                      <Flex as="li" key={idx} gap={3} align="flex-start" color="#c4cbc8" mb={3} lineHeight="1.6">
-                        <Flex
-                          flexShrink={0}
-                          mt="3px"
-                          w="20px"
-                          h="20px"
-                          borderRadius="full"
-                          bg="#1d3324"
-                          color="brand.400"
-                          align="center"
-                          justify="center"
-                        >
-                          <LuCheck size={13} strokeWidth={3} aria-hidden="true" />
-                        </Flex>
-                        {feature}
-                      </Flex>
-                    ))}
-                  </Box>
-                  <Button
-                    onClick={() => handleSelectPackage(subType.id)}
-                    colorPalette="brand"
-                    variant={highlighted ? 'solid' : 'outline'}
-                    h="50px"
-                    borderRadius="12px"
-                    fontSize="md"
-                    fontWeight="700"
-                    bg={highlighted ? 'brand.500' : 'transparent'}
-                    color={highlighted ? '#08210f' : 'brand.400'}
-                    border="1.5px solid"
-                    letterSpacing="normal"
-                    boxShadow="none"
-                    px={6}
-                    borderColor="brand.400"
-                    _hover={{ bg: 'brand.400', color: '#08210f' }}
-                  >
-                    הצטרף עכשיו
-                  </Button>
-                </Flex>
-              );
-            })}
+            {subscriptionTypes.map((subType, index) => (
+              <PricingCard
+                key={subType.id}
+                subscription={subType}
+                highlighted={index === highlightIndex}
+                buttonLabel="הצטרף עכשיו"
+                onSelect={handleSelectPackage}
+              />
+            ))}
           </SimpleGrid>
         )}
       </Box>
