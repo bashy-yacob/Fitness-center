@@ -60,7 +60,7 @@ const LandingPage = () => {
                 setClassesLoading(true);
                 const data = await classService.getAllClasses();
                 setClasses(data);
-            } catch (err) {
+            } catch {
                 setClassesError('שגיאה בטעינת החוגים');
             } finally {
                 setClassesLoading(false);
