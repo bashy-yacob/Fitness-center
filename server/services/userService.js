@@ -314,13 +314,14 @@ export async function saveUserCredentials(userId, password_hash) {
  * @param {string} gender - מין
  * @returns {Promise<void>}
  */
-export async function createTraineeProfile(userId, date_of_birth, gender) {
+export async function createTraineeProfile(userId, date_of_birth, gender, existingConnection = null) {
     if (!userId) throw new Error('User ID is required');
     // אפשר לעדכן גם אם date_of_birth או gender הם null (כל עוד לפחות אחד מהם סופק)
     if (date_of_birth === undefined && gender === undefined) {
         throw new Error('At least one of date_of_birth or gender is required');
     }
-    const connection = await pool.getConnection();
+    // אפשר להעביר חיבור קיים כדי לרוץ בתוך אותה טרנזקציה (אחרת נוצרת המתנה לנעילה על השורה)
+    const connection = existingConnection || await pool.getConnection();
     try {
         // נשתמש ב-INSERT ... ON DUPLICATE KEY UPDATE כדי לאפשר גם עדכון וגם יצירה
         const fields = [];
@@ -345,7 +346,7 @@ export async function createTraineeProfile(userId, date_of_birth, gender) {
     } catch (error) {
         throw new Error(`Failed to create/update trainee profile: ${error.message}`);
     } finally {
-        connection.release();
+        if (!existingConnection) connection.release();
     }
 }
 
@@ -356,11 +357,12 @@ export async function createTraineeProfile(userId, date_of_birth, gender) {
  * @param {string} bio - תיאור אישי
  * @returns {Promise<void>}
  */
-export async function createTrainerProfile(userId, specialization, bio) {
+export async function createTrainerProfile(userId, specialization, bio, existingConnection = null) {
     if (!userId) throw new Error('User ID is required');
     if (specialization === undefined) throw new Error('Specialization is required');
     // bio יכול להיות null או undefined
-    const connection = await pool.getConnection();
+    // אפשר להעביר חיבור קיים כדי לרוץ בתוך אותה טרנזקציה (אחרת נוצרת המתנה לנעילה על השורה)
+    const connection = existingConnection || await pool.getConnection();
     try {
         // תמיכה גם בעדכון וגם ביצירה
         const fields = ['specialization'];
@@ -379,7 +381,7 @@ export async function createTrainerProfile(userId, specialization, bio) {
     } catch (error) {
         throw new Error(`Failed to create/update trainer profile: ${error.message}`);
     } finally {
-        connection.release();
+        if (!existingConnection) connection.release();
     }
 }
 
@@ -393,9 +395,7 @@ export async function updateUser(userId, userData) {
         if (userData.last_name !== undefined) userFieldsToUpdate.last_name = userData.last_name;
         if (userData.email !== undefined) userFieldsToUpdate.email = userData.email;
         if (userData.phone_number !== undefined) userFieldsToUpdate.phone_number = userData.phone_number || null;
-        if (userData.password) {
-            userFieldsToUpdate.password_hash = await bcrypt.hash(userData.password, 10);
-        }
+
         if (Object.keys(userFieldsToUpdate).length > 0) {
             const userSetClause = Object.keys(userFieldsToUpdate).map(key => `${key} = ?`).join(', ');
             const userValues = Object.values(userFieldsToUpdate);
@@ -404,12 +404,22 @@ export async function updateUser(userId, userData) {
                 [...userValues, userId]
             );
         }
+        // הסיסמה נשמרת בטבלת user_credentials ולא בטבלת users
+        if (userData.password) {
+            const passwordHash = await hashPassword(userData.password);
+            await connection.execute(
+                `INSERT INTO user_credentials (user_id, password_hash) VALUES (?, ?)
+                 ON DUPLICATE KEY UPDATE password_hash = VALUES(password_hash)`,
+                [userId, passwordHash]
+            );
+        }
         // --- שלב 2: עדכון פרופיל מתאמן (אם רלוונטי) ---
         if (userData.date_of_birth !== undefined || userData.gender !== undefined) {
             await createTraineeProfile(
                 userId,
                 userData.date_of_birth !== undefined ? userData.date_of_birth || null : undefined,
-                userData.gender !== undefined ? userData.gender || null : undefined
+                userData.gender !== undefined ? userData.gender || null : undefined,
+                connection
             );
         }
         // --- שלב 3: עדכון פרופיל מאמן (אם רלוונטי) ---
@@ -417,7 +427,8 @@ export async function updateUser(userId, userData) {
             await createTrainerProfile(
                 userId,
                 userData.specialization !== undefined ? userData.specialization : undefined,
-                userData.bio !== undefined ? userData.bio : undefined
+                userData.bio !== undefined ? userData.bio : undefined,
+                connection
             );
         }
         await connection.commit();
