@@ -1,12 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Box, Button, Flex, SimpleGrid, Text } from '@chakra-ui/react';
+import { LuCirclePlus, LuUsers, LuSend, LuCalendarDays } from 'react-icons/lu';
+import { toaster } from '../../components/ui/toaster';
 import { useAuth } from '../../hooks/useAuth';
 import apiService from '../../api/apiService';
-import { Box, Container, Heading, Button, Flex, Table, Input, Dialog, Field, SimpleGrid, Text, Textarea } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
+import { PageShell, EmptyState, Panel } from '../../components/ui/Page';
+import DataTable from '../../components/ui/DataTable';
+import FormDialog from '../../components/ui/FormDialog';
+import { InputField, TextareaField, SelectInputField } from '../../components/ui/FormFields';
+import { primaryButton, outlineButton } from '../../components/ui/buttonStyles';
 
-const toaster = createToaster({
-  placement: 'top',
-  duration: 5000,
+const emptyForm = { name: '', description: '', start_time: '', end_time: '', room_id: '', max_capacity: '' };
+const smallButton = { h: '38px', px: 3, fontSize: 'sm' };
+
+const formatDateTime = (iso) => new Date(iso).toLocaleString('he-IL', {
+  weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit',
 });
 
 const TrainerClassesPage = () => {
@@ -14,205 +22,203 @@ const TrainerClassesPage = () => {
   const trainerId = user?.id;
 
   const [classes, setClasses] = useState([]);
+  const [rooms, setRooms] = useState([]);
   const [participants, setParticipants] = useState([]);
-  const [showParticipants, setShowParticipants] = useState(false);
+  const [participantsClass, setParticipantsClass] = useState(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [form, setForm] = useState({ name: '', description: '', start_time: '', end_time: '', room_id: '', max_capacity: '' });
-  const [sendMsgClassId, setSendMsgClassId] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+  const [creating, setCreating] = useState(false);
+  const [sendMsgClass, setSendMsgClass] = useState(null);
   const [msgText, setMsgText] = useState('');
+  const [sending, setSending] = useState(false);
 
-  useEffect(() => {
-    if (!trainerId) return;
-    fetchClasses();
-  }, [trainerId]);
-
-  const fetchClasses = async () => {
+  const fetchClasses = useCallback(async () => {
     if (!trainerId) return;
     try {
       const data = await apiService.get(`/trainer/${trainerId}/classes/upcoming`);
       setClasses(data);
-    } catch (err) {
-      console.error('fetchClasses: error', err);
+    } catch {
+      toaster.error({ title: 'שגיאה בטעינת החוגים' });
     }
-  };
+  }, [trainerId]);
 
-  const fetchParticipants = async (classId) => {
+  useEffect(() => {
+    fetchClasses();
+    apiService.get('/rooms').then(setRooms).catch(() => setRooms([]));
+  }, [fetchClasses]);
+
+  const fetchParticipants = async (cls) => {
     try {
-      const data = await apiService.get(`/classes/${classId}/registrations`);
+      const data = await apiService.get(`/classes/${cls.id}/registrations`);
       setParticipants(data);
-      setShowParticipants(true);
-    } catch (err) {
-      console.error('fetchParticipants: error', err);
+      setParticipantsClass(cls);
+    } catch {
+      toaster.error({ title: 'שגיאה בטעינת המשתתפים' });
     }
   };
 
-  const handleCreateClass = async (e) => {
-    e.preventDefault();
+  const openCreate = () => {
+    setForm(emptyForm);
+    setShowCreateForm(true);
+  };
+
+  const handleCreateClass = async () => {
+    setCreating(true);
     try {
       await apiService.post(`/trainer/${trainerId}/classes`, form);
       setShowCreateForm(false);
       fetchClasses();
       toaster.success({ title: 'החוג נוצר בהצלחה' });
-    } catch (err) {
-      console.error('handleCreateClass: error', err);
+    } catch {
       toaster.error({ title: 'שגיאה ביצירת החוג' });
+    } finally {
+      setCreating(false);
     }
   };
 
-  const handleSendMessage = async (classId) => {
+  const handleSendMessage = async () => {
+    setSending(true);
     try {
-      await apiService.post(`/trainer/${trainerId}/messages/send-class`, { classId, messageText: msgText });
-      setSendMsgClassId(null);
+      await apiService.post(`/trainer/${trainerId}/messages/send-class`, { classId: sendMsgClass.id, messageText: msgText });
+      setSendMsgClass(null);
       setMsgText('');
       toaster.success({ title: 'ההודעה נשלחה בהצלחה' });
-    } catch (err) {
-      console.error('handleSendMessage: error', err);
+    } catch {
       toaster.error({ title: 'שגיאה בשליחת ההודעה' });
+    } finally {
+      setSending(false);
     }
   };
 
-  return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.xl">
-        <Flex justify="space-between" align="center" mb={8}>
-          <Heading color="brand.500">ניהול חוגים</Heading>
-          <Button onClick={() => setShowCreateForm(true)} colorPalette="brand">
-            צור חוג חדש
-          </Button>
-        </Flex>
+  const setField = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  const formComplete = form.name && form.description && form.start_time && form.end_time && form.room_id && form.max_capacity;
 
-        <Box overflowX="auto">
-          <Table.Root variant="outline" bg="dark.card">
-            <Table.Header>
-              <Table.Row>
-                <Table.ColumnHeader color="brand.400">שם</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">תיאור</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">התחלה</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">סיום</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">חדר</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">משתתפים</Table.ColumnHeader>
-                <Table.ColumnHeader color="brand.400">שלח הודעה</Table.ColumnHeader>
-              </Table.Row>
-            </Table.Header>
-            <Table.Body>
-              {classes.map(c => (
-                <Table.Row key={c.id}>
-                  <Table.Cell color="white">{c.name}</Table.Cell>
-                  <Table.Cell color="white">{c.description}</Table.Cell>
-                  <Table.Cell color="white">{new Date(c.start_time).toLocaleString('he-IL')}</Table.Cell>
-                  <Table.Cell color="white">{new Date(c.end_time).toLocaleString('he-IL')}</Table.Cell>
-                  <Table.Cell color="white">{c.room_id}</Table.Cell>
-                  <Table.Cell>
-                    <Button size="sm" variant="outline" onClick={() => fetchParticipants(c.id)}>צפייה</Button>
-                  </Table.Cell>
-                  <Table.Cell>
-                    <Button size="sm" colorPalette="brand" onClick={() => setSendMsgClassId(c.id)}>שלח הודעה</Button>
-                  </Table.Cell>
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Root>
+  const columns = [
+    {
+      key: 'name',
+      label: 'שם',
+      render: (c) => (
+        <Box>
+          <Text color="gf.text" fontWeight="700">{c.name}</Text>
+          {c.description && <Text color="gf.subtle" fontSize="sm" lineClamp={1}>{c.description}</Text>}
         </Box>
+      ),
+    },
+    { key: 'start_time', label: 'התחלה', render: (c) => formatDateTime(c.start_time) },
+    { key: 'end_time', label: 'סיום', render: (c) => formatDateTime(c.end_time) },
+    { key: 'room', label: 'חדר', render: (c) => c.room_name || c.room_id },
+    {
+      key: 'registered',
+      label: 'משתתפים',
+      render: (c) => (
+        <Button {...outlineButton} {...smallButton} onClick={() => fetchParticipants(c)}>
+          <LuUsers aria-hidden="true" />
+          צפייה
+          {c.max_capacity != null && <Box as="span" dir="ltr" fontWeight="500">({c.registered_count ?? 0}/{c.max_capacity})</Box>}
+        </Button>
+      ),
+    },
+    {
+      key: 'message',
+      label: 'שלח הודעה',
+      render: (c) => (
+        <Button {...primaryButton} {...smallButton} onClick={() => { setMsgText(''); setSendMsgClass(c); }}>
+          <LuSend aria-hidden="true" />
+          שלח הודעה
+        </Button>
+      ),
+    },
+  ];
 
-        {/* Create Class Dialog */}
-        <Dialog.Root open={showCreateForm} onOpenChange={() => setShowCreateForm(false)}>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content bg="dark.card" borderColor="dark.border">
-              <Dialog.CloseTrigger color="gray.400" />
-              <Dialog.Header>
-                <Dialog.Title color="brand.400">צור חוג חדש</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                <form onSubmit={handleCreateClass}>
-                  <Flex direction="column" gap={4}>
-                    <Field.Root required>
-                      <Field.Label color="gray.300">שם החוג</Field.Label>
-                      <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} bg="dark.bg" color="white" borderColor="dark.border" />
-                    </Field.Root>
-                    <Field.Root required>
-                      <Field.Label color="gray.300">תיאור</Field.Label>
-                      <Input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} bg="dark.bg" color="white" borderColor="dark.border" />
-                    </Field.Root>
-                    <SimpleGrid columns={2} gap={4}>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">התחלה</Field.Label>
-                        <Input type="datetime-local" value={form.start_time} onChange={e => setForm({ ...form, start_time: e.target.value })} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">סיום</Field.Label>
-                        <Input type="datetime-local" value={form.end_time} onChange={e => setForm({ ...form, end_time: e.target.value })} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                    </SimpleGrid>
-                    <SimpleGrid columns={2} gap={4}>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">מספר חדר</Field.Label>
-                        <Input value={form.room_id} onChange={e => setForm({ ...form, room_id: e.target.value })} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">מקסימום משתתפים</Field.Label>
-                        <Input type="number" value={form.max_capacity} onChange={e => setForm({ ...form, max_capacity: e.target.value })} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                    </SimpleGrid>
-                    <Button type="submit" colorPalette="brand" w="full" mt={4}>צור</Button>
-                  </Flex>
-                </form>
-              </Dialog.Body>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Dialog.Root>
+  return (
+    <PageShell
+      title="ניהול חוגים"
+      subtitle="החוגים הקרובים שלך"
+      aside={
+        <Button {...primaryButton} onClick={openCreate}>
+          <LuCirclePlus aria-hidden="true" />
+          צור חוג חדש
+        </Button>
+      }
+    >
+      {classes.length === 0 ? (
+        <Panel><EmptyState icon={LuCalendarDays}>אין חוגים קרובים</EmptyState></Panel>
+      ) : (
+        <DataTable columns={columns} rows={classes} caption="החוגים הקרובים שלי" />
+      )}
 
-        {/* Send Message Dialog */}
-        <Dialog.Root open={!!sendMsgClassId} onOpenChange={() => setSendMsgClassId(null)}>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content bg="dark.card" borderColor="dark.border">
-              <Dialog.CloseTrigger color="gray.400" />
-              <Dialog.Header>
-                <Dialog.Title color="brand.400">שלח הודעה למשתתפי החוג</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                <Field.Root>
-                  <Field.Label color="gray.300">תוכן ההודעה</Field.Label>
-                  <Textarea value={msgText} onChange={e => setMsgText(e.target.value)} bg="dark.bg" color="white" borderColor="dark.border" rows={4} />
-                </Field.Root>
-              </Dialog.Body>
-              <Dialog.Footer>
-                <Button variant="outline" onClick={() => setSendMsgClassId(null)}>ביטול</Button>
-                <Button colorPalette="brand" onClick={() => handleSendMessage(sendMsgClassId)}>שלח</Button>
-              </Dialog.Footer>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Dialog.Root>
+      {/* יצירת חוג */}
+      <FormDialog
+        open={showCreateForm}
+        onClose={() => setShowCreateForm(false)}
+        title="צור חוג חדש"
+        submitLabel="צור"
+        onSubmit={handleCreateClass}
+        submitting={creating}
+        submitDisabled={!formComplete}
+      >
+        <InputField label="שם החוג" value={form.name} onChange={setField('name')} required />
+        <TextareaField label="תיאור" value={form.description} onChange={setField('description')} rows={2} required />
+        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+          <InputField label="התחלה" type="datetime-local" value={form.start_time} onChange={setField('start_time')} required />
+          <InputField label="סיום" type="datetime-local" value={form.end_time} onChange={setField('end_time')} required />
+        </SimpleGrid>
+        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+          {rooms.length > 0 ? (
+            <SelectInputField label="חדר" value={form.room_id} onChange={setField('room_id')} required>
+              <option value="">בחר חדר</option>
+              {rooms.map((r) => (
+                <option key={r.id} value={r.id}>{r.name} (עד {r.capacity})</option>
+              ))}
+            </SelectInputField>
+          ) : (
+            <InputField label="מספר חדר" type="number" value={form.room_id} onChange={setField('room_id')} required />
+          )}
+          <InputField label="מקסימום משתתפים" type="number" min={1} value={form.max_capacity} onChange={setField('max_capacity')} required />
+        </SimpleGrid>
+      </FormDialog>
 
-        {/* Participants Dialog */}
-        <Dialog.Root open={showParticipants} onOpenChange={() => setShowParticipants(false)}>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content bg="dark.card" borderColor="dark.border">
-              <Dialog.CloseTrigger color="gray.400" />
-              <Dialog.Header>
-                <Dialog.Title color="brand.400">משתתפי החוג</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                {participants.length === 0 ? (
-                  <Text color="gray.400">אין נרשמים לחוג זה.</Text>
-                ) : (
-                  <Box as="ul" listStyleType="none" p={0}>
-                    {participants.map(p => (
-                      <Box as="li" key={p.trainee_id} py={2} borderBottomWidth="1px" borderColor="gray.700" color="gray.300">
-                        {p.first_name} {p.last_name} ({p.email})
-                      </Box>
-                    ))}
-                  </Box>
-                )}
-              </Dialog.Body>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Dialog.Root>
+      {/* שליחת הודעה לחוג */}
+      <FormDialog
+        open={!!sendMsgClass}
+        onClose={() => setSendMsgClass(null)}
+        title={`שלח הודעה למשתתפי החוג${sendMsgClass ? `: ${sendMsgClass.name}` : ''}`}
+        submitLabel="שלח"
+        onSubmit={handleSendMessage}
+        submitting={sending}
+        submitDisabled={!msgText.trim()}
+      >
+        <TextareaField label="תוכן ההודעה" value={msgText} onChange={(e) => setMsgText(e.target.value)} rows={4} required />
+      </FormDialog>
 
-      </Container>
-    </Box>
+      {/* משתתפי החוג */}
+      <FormDialog
+        open={!!participantsClass}
+        onClose={() => setParticipantsClass(null)}
+        title={`משתתפי החוג${participantsClass ? `: ${participantsClass.name}` : ''}`}
+        submitLabel="סגור"
+        onSubmit={() => setParticipantsClass(null)}
+        hideCancel
+      >
+        {participants.length === 0 ? (
+          <EmptyState icon={LuUsers}>אין נרשמים לחוג זה.</EmptyState>
+        ) : (
+          <Flex as="ul" direction="column" gap={2} listStyleType="none" m={0} p={0}>
+            {participants.map((p) => (
+              <Flex as="li" key={p.trainee_id} align="center" gap={3} bg="gf.surface" borderRadius="12px" p={3}>
+                <Flex w="36px" h="36px" flexShrink={0} borderRadius="full" bg="gf.mint" color="brand.400" align="center" justify="center" fontWeight="800" fontSize="sm">
+                  {(p.first_name || '?').charAt(0)}
+                </Flex>
+                <Box minW={0}>
+                  <Text color="gf.text" fontWeight="700">{p.first_name} {p.last_name}</Text>
+                  <Text color="gf.subtle" fontSize="sm" dir="ltr" textAlign="start">{p.email}</Text>
+                </Box>
+              </Flex>
+            ))}
+          </Flex>
+        )}
+      </FormDialog>
+    </PageShell>
   );
 };
 

@@ -41,7 +41,8 @@ async function request(endpoint, options = {}) {
 
         if (!response.ok) {
             const errorData = await response.json().catch(() => ({ message: response.statusText }));
-            const error = new Error(errorData.message || 'An error occurred');
+            const validationErrors = Array.isArray(errorData.errors) ? errorData.errors.join(', ') : '';
+            const error = new Error(errorData.message || validationErrors || 'אירעה שגיאה');
             error.response = { status: response.status, data: errorData };
             throw error;
         }

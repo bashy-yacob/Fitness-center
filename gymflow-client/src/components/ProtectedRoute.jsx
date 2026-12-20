@@ -33,7 +33,7 @@ const ProtectedRoute = ({ children, allowedRoles = [] }) => {
     }
 
     if (allowedRoles.length > 0 && !allowedRoles.includes(user?.user_type)) {
-        const userHomePath = `/${user?.user_type}/dashboard` || '/login';
+        const userHomePath = user?.user_type ? `/${user.user_type}/dashboard` : '/login';
         return <Navigate to={userHomePath} replace />;
     }
 

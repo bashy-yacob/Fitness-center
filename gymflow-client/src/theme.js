@@ -1,6 +1,19 @@
 import { createSystem, defaultConfig, defineConfig } from '@chakra-ui/react';
 
 const customConfig = defineConfig({
+    // עיצוב בסיס לכל האתר: רקע כהה, טקסט בהיר וגופן Heebo
+    globalCss: {
+        'html, body': {
+            bg: 'dark.bg',
+            color: 'gf.text',
+            fontFamily: 'body',
+            WebkitFontSmoothing: 'antialiased',
+        },
+        '::selection': {
+            bg: 'brand.500',
+            color: '#08210f',
+        },
+    },
     theme: {
         tokens: {
             colors: {
@@ -34,9 +47,21 @@ const customConfig = defineConfig({
                     card: { value: '#22282a' },
                     border: { value: '#333333' },
                 },
+                // צבעי הממשק של העיצוב החדש
+                gf: {
+                    panel: { value: '#1f2425' },
+                    surface: { value: '#1a1f20' },
+                    line: { value: '#343b3d' },
+                    mint: { value: '#1d3324' },
+                    text: { value: '#f3f5f4' },
+                    soft: { value: '#c4cbc8' },
+                    muted: { value: '#a9b2ae' },
+                    subtle: { value: '#8a9591' },
+                    faint: { value: '#6f7a76' },
+                },
             },
             fonts: {
-                heading: { value: `'Rubik', 'Segoe UI', Arial, sans-serif` },
+                heading: { value: `'Heebo', 'Arial', sans-serif` },
                 body: { value: `'Heebo', 'Arial', sans-serif` },
             },
         },

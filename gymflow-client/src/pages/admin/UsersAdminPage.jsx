@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import { toaster } from '../../components/ui/toaster';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   fetchAllUsers,
   fetchUsersByType,
@@ -6,20 +7,23 @@ import {
   updateUser,
   deleteUser
 } from '../../api/userService';
-import DataTable from '../../components/DataTable';
-import { Box, Container, Heading, Button, Flex, Input, NativeSelect, Dialog, Field, SimpleGrid, Text } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
+import { Box, Button, Flex, SimpleGrid, Text } from '@chakra-ui/react';
+import { LuPencil, LuTrash2, LuUserPlus } from 'react-icons/lu';
+import { PageShell, LoadingState } from '../../components/ui/Page';
+import DataTable, { StatusBadge } from '../../components/ui/DataTable';
+import SegmentedTabs from '../../components/ui/SegmentedTabs';
+import FormDialog from '../../components/ui/FormDialog';
+import FormAlert from '../../components/ui/FormAlert';
+import { InputField, SelectInputField } from '../../components/ui/FormFields';
+import { primaryButton, outlineButton, dangerOutline } from '../../components/ui/buttonStyles';
 
-const toaster = createToaster({
-  placement: 'top',
-  duration: 5000,
-});
+const smallButton = { h: '36px', px: 3, fontSize: 'sm' };
 
 const USER_TYPES = [
   { value: '', label: 'הכל' },
-  { value: 'trainee', label: 'מתאמן' },
-  { value: 'trainer', label: 'מאמן' },
-  { value: 'admin', label: 'מנהל' }
+  { value: 'trainee', label: 'מתאמנים' },
+  { value: 'trainer', label: 'מאמנים' },
+  { value: 'admin', label: 'מנהלים' }
 ];
 
 function UsersAdminPage() {
@@ -40,12 +44,10 @@ function UsersAdminPage() {
     specialization: ''
   });
   const [formErrors, setFormErrors] = useState([]);
+  const [deleting, setDeleting] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    loadUsers();
-  }, [filter]);
-
-  const loadUsers = async () => {
+  const loadUsers = useCallback(async () => {
     setLoading(true);
     try {
       let data;
@@ -55,11 +57,15 @@ function UsersAdminPage() {
         data = await fetchAllUsers();
       }
       setUsers(data);
-    } catch (e) {
+    } catch {
       toaster.error({ title: 'שגיאה בטעינת משתמשים' });
     }
     setLoading(false);
-  };
+  }, [filter]);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
 
   const handleEdit = (user) => {
     setEditUser(user);
@@ -74,16 +80,17 @@ function UsersAdminPage() {
       gender: user.gender || '',
       specialization: user.specialization || ''
     });
+    setFormErrors([]);
     setShowModal(true);
   };
 
-  const handleDelete = async (id) => {
-    if (!window.confirm('האם למחוק משתמש זה?')) return;
+  const handleDelete = async () => {
     try {
-      await deleteUser(id);
+      await deleteUser(deleting.id);
       toaster.success({ title: 'המשתמש נמחק בהצלחה' });
+      setDeleting(null);
       loadUsers();
-    } catch (err) {
+    } catch {
       toaster.error({ title: 'שגיאה במחיקת המשתמש' });
     }
   };
@@ -91,20 +98,20 @@ function UsersAdminPage() {
   const handleAdd = () => {
     setEditUser(null);
     setForm({ first_name: '', last_name: '', email: '', phone_number: '', user_type: '', password: '', date_of_birth: '', gender: '', specialization: '' });
+    setFormErrors([]);
     setShowModal(true);
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     const errors = [];
     if (!form.first_name) errors.push('שם פרטי הוא שדה חובה.');
     if (!form.last_name) errors.push('שם משפחה הוא שדה חובה.');
     if (!form.email) errors.push('אימייל הוא שדה חובה.');
-    if (!form.phone_number.match(/^\d{10}$/)) errors.push('פורמט מספר טלפון אינו תקין (10 ספרות בלבד).');
+    if (!(form.phone_number || '').match(/^\d{10}$/)) errors.push('פורמט מספר טלפון אינו תקין (10 ספרות בלבד).');
     if (!form.user_type) errors.push('סוג משתמש הוא שדה חובה.');
     if (!editUser && !form.password) errors.push('סיסמה היא שדה חובה.');
     if (form.user_type === 'trainee') {
-      if (!form.date_of_birth.match(/^\d{4}-\d{2}-\d{2}$/)) errors.push('פורמט תאריך לידה חייב להיות YYYY-MM-DD.');
+      if (!(form.date_of_birth || '').match(/^\d{4}-\d{2}-\d{2}$/)) errors.push('פורמט תאריך לידה חייב להיות YYYY-MM-DD.');
       if (!form.gender) errors.push('מין לא יכול להיות ריק.');
       if (!['male', 'female', 'other'].includes(form.gender)) errors.push('מין חייב להיות "male", "female" או "other".');
     }
@@ -113,6 +120,7 @@ function UsersAdminPage() {
     }
     setFormErrors(errors);
     if (errors.length) return;
+    setSaving(true);
     try {
       if (editUser) {
         await updateUser(editUser.id, form);
@@ -137,146 +145,112 @@ function UsersAdminPage() {
       loadUsers();
     } catch (err) {
       setFormErrors([err?.response?.data?.message || 'שגיאה בשמירה']);
+    } finally {
+      setSaving(false);
     }
   };
 
+  const setField = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const typeLabel = { trainee: 'מתאמן', trainer: 'מאמן', admin: 'מנהל' };
+  const typeTone = { admin: 'warning', trainer: 'success', trainee: 'neutral' };
+  const rows = Array.isArray(users) ? users : [];
+
   const columns = [
-    { key: 'name', label: 'שם' },
-    { key: 'email', label: 'אימייל' },
-    { key: 'phone', label: 'טלפון' },
-    { key: 'user_type', label: 'סוג משתמש' },
-    { key: 'actions', label: 'פעולות' },
+    {
+      key: 'name',
+      label: 'שם',
+      render: (u) => (
+        <Flex align="center" gap={3}>
+          <Flex w="36px" h="36px" flexShrink={0} borderRadius="full" bg="gf.mint" color="brand.400" align="center" justify="center" fontWeight="800" fontSize="sm">
+            {(u.first_name || '?').charAt(0)}
+          </Flex>
+          <Text color="gf.text" fontWeight="700">{u.first_name} {u.last_name}</Text>
+        </Flex>
+      ),
+    },
+    { key: 'email', label: 'אימייל', render: (u) => <Text as="span" dir="ltr">{u.email}</Text> },
+    { key: 'phone', label: 'טלפון', render: (u) => <Text as="span" dir="ltr">{u.phone_number || '—'}</Text> },
+    { key: 'user_type', label: 'סוג משתמש', render: (u) => <StatusBadge tone={typeTone[u.user_type]}>{typeLabel[u.user_type] || u.user_type}</StatusBadge> },
+    {
+      key: 'actions',
+      label: 'פעולות',
+      render: (u) => (
+        <Flex gap={2}>
+          <Button {...outlineButton} {...smallButton} onClick={() => handleEdit(u)}><LuPencil aria-hidden="true" /> ערוך</Button>
+          <Button {...outlineButton} {...smallButton} {...dangerOutline} onClick={() => setDeleting(u)}><LuTrash2 aria-hidden="true" /> מחק</Button>
+        </Flex>
+      ),
+    },
   ];
 
-  const data = (Array.isArray(users) ? users : []).map(user => ({
-    name: user.first_name + ' ' + user.last_name,
-    email: user.email,
-    phone: user.phone_number,
-    user_type: user.user_type,
-    actions: (
-      <Flex gap={2}>
-        <Button size="xs" variant="outline" onClick={() => handleEdit(user)}>ערוך</Button>
-        <Button size="xs" colorPalette="red" variant="ghost" onClick={() => handleDelete(user.id)}>מחק</Button>
-      </Flex>
-    )
-  }));
-
   return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.xl">
-        <Heading mb={8} color="brand.500">ניהול משתמשים</Heading>
+    <PageShell
+      title="ניהול משתמשים"
+      subtitle={`${rows.length} משתמשים`}
+      aside={<Button {...primaryButton} onClick={handleAdd}><LuUserPlus aria-hidden="true" /> הוסף משתמש חדש</Button>}
+    >
+      <Box mb={5}>
+        <SegmentedTabs label="סינון לפי סוג משתמש" options={USER_TYPES} value={filter} onChange={setFilter} />
+      </Box>
 
-        <Flex justify="space-between" mb={6}>
-          <Box w="200px">
-            <NativeSelect.Root>
-              <NativeSelect.Field value={filter} onChange={e => setFilter(e.target.value)} bg="dark.bg" color="white" borderColor="dark.border">
-                {USER_TYPES.map(opt => (
-                  <option key={opt.value} value={opt.value}>{opt.label}</option>
-                ))}
-              </NativeSelect.Field>
-            </NativeSelect.Root>
-          </Box>
-          <Button onClick={handleAdd} colorPalette="brand">הוסף משתמש חדש</Button>
-        </Flex>
+      {loading ? <LoadingState text="טוען..." /> : <DataTable columns={columns} rows={rows} caption="רשימת משתמשים" emptyText="לא נמצאו משתמשים." />}
 
-        {loading ? (
-          <Text color="white">טוען...</Text>
-        ) : (
-          <DataTable columns={columns} data={data} />
+      <FormDialog
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={editUser ? 'עריכת משתמש' : 'הוספת משתמש חדש'}
+        submitLabel="שמור"
+        onSubmit={handleSubmit}
+        submitting={saving}
+      >
+        {formErrors.length > 0 && <FormAlert>{formErrors.join('\n')}</FormAlert>}
+        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+          <InputField label="שם פרטי" value={form.first_name} onChange={setField('first_name')} required />
+          <InputField label="שם משפחה" value={form.last_name} onChange={setField('last_name')} required />
+        </SimpleGrid>
+        <InputField label="אימייל" type="email" dir="ltr" value={form.email} onChange={setField('email')} required />
+        <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+          <InputField label="טלפון" type="tel" dir="ltr" value={form.phone_number || ''} onChange={setField('phone_number')} required />
+          <SelectInputField label="סוג משתמש" value={form.user_type} onChange={setField('user_type')} required>
+            <option value="">בחר סוג</option>
+            <option value="trainee">מתאמן</option>
+            <option value="trainer">מאמן</option>
+            <option value="admin">מנהל</option>
+          </SelectInputField>
+        </SimpleGrid>
+
+        {form.user_type === 'trainee' && (
+          <SimpleGrid columns={{ base: 1, sm: 2 }} gap={4}>
+            <InputField label="תאריך לידה" type="date" value={form.date_of_birth} onChange={setField('date_of_birth')} required />
+            <SelectInputField label="מין" value={form.gender} onChange={setField('gender')} required>
+              <option value="">בחר מין</option>
+              <option value="male">זכר</option>
+              <option value="female">נקבה</option>
+              <option value="other">אחר</option>
+            </SelectInputField>
+          </SimpleGrid>
         )}
 
-        <Dialog.Root open={showModal} onOpenChange={() => setShowModal(false)}>
-          <Dialog.Backdrop />
-          <Dialog.Positioner>
-            <Dialog.Content bg="dark.card" borderColor="dark.border">
-              <Dialog.CloseTrigger color="gray.400" />
-              <Dialog.Header>
-                <Dialog.Title color="brand.400">{editUser ? 'עריכת משתמש' : 'הוספת משתמש חדש'}</Dialog.Title>
-              </Dialog.Header>
-              <Dialog.Body>
-                <form onSubmit={handleSubmit}>
-                  <Flex direction="column" gap={4}>
-                    {formErrors.length > 0 && (
-                      <Box color="red.500">
-                        {formErrors.map((err, i) => <Text key={i}>{err}</Text>)}
-                      </Box>
-                    )}
-                    <SimpleGrid columns={2} gap={4}>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">שם פרטי</Field.Label>
-                        <Input value={form.first_name} onChange={e => setForm(f => ({ ...f, first_name: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                      <Field.Root required>
-                        <Field.Label color="gray.300">שם משפחה</Field.Label>
-                        <Input value={form.last_name} onChange={e => setForm(f => ({ ...f, last_name: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                    </SimpleGrid>
+        {form.user_type === 'trainer' && (
+          <InputField label="התמחות" value={form.specialization} onChange={setField('specialization')} required />
+        )}
 
-                    <Field.Root required>
-                      <Field.Label color="gray.300">אימייל</Field.Label>
-                      <Input type="email" value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border" />
-                    </Field.Root>
+        {!editUser && (
+          <InputField label="סיסמה" type="password" dir="ltr" autoComplete="new-password" value={form.password} onChange={setField('password')} required />
+        )}
+      </FormDialog>
 
-                    <Field.Root required>
-                      <Field.Label color="gray.300">טלפון</Field.Label>
-                      <Input value={form.phone_number} onChange={e => setForm(f => ({ ...f, phone_number: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border" />
-                    </Field.Root>
-
-                    <Field.Root required>
-                      <Field.Label color="gray.300">סוג משתמש</Field.Label>
-                      <NativeSelect.Root>
-                        <NativeSelect.Field value={form.user_type} onChange={e => setForm(f => ({ ...f, user_type: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border">
-                          <option value="">בחר סוג</option>
-                          <option value="trainee">מתאמן</option>
-                          <option value="trainer">מאמן</option>
-                          <option value="admin">מנהל</option>
-                        </NativeSelect.Field>
-                      </NativeSelect.Root>
-                    </Field.Root>
-
-                    {form.user_type === 'trainee' && (
-                      <>
-                        <Field.Root required>
-                          <Field.Label color="gray.300">תאריך לידה</Field.Label>
-                          <Input type="date" value={form.date_of_birth} onChange={e => setForm(f => ({ ...f, date_of_birth: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border" />
-                        </Field.Root>
-                        <Field.Root required>
-                          <Field.Label color="gray.300">מין</Field.Label>
-                          <NativeSelect.Root>
-                            <NativeSelect.Field value={form.gender} onChange={e => setForm(f => ({ ...f, gender: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border">
-                              <option value="">בחר מין</option>
-                              <option value="male">זכר</option>
-                              <option value="female">נקבה</option>
-                              <option value="other">אחר</option>
-                            </NativeSelect.Field>
-                          </NativeSelect.Root>
-                        </Field.Root>
-                      </>
-                    )}
-
-                    {form.user_type === 'trainer' && (
-                      <Field.Root required>
-                        <Field.Label color="gray.300">התמחות</Field.Label>
-                        <Input value={form.specialization} onChange={e => setForm(f => ({ ...f, specialization: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border" />
-                      </Field.Root>
-                    )}
-
-                    {!editUser && (
-                      <Field.Root required>
-                        <Field.Label color="gray.300">סיסמה</Field.Label>
-                        <Input type="password" value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} bg="dark.bg" color="white" borderColor="dark.border" autoComplete="new-password" />
-                      </Field.Root>
-                    )}
-
-                    <Button type="submit" colorPalette="brand" w="full" mt={4}>שמור</Button>
-                  </Flex>
-                </form>
-              </Dialog.Body>
-            </Dialog.Content>
-          </Dialog.Positioner>
-        </Dialog.Root>
-      </Container>
-    </Box>
+      <FormDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title="מחיקת משתמש"
+        submitLabel="מחק"
+        onSubmit={handleDelete}
+        danger
+      >
+        <Text color="gf.soft">האם למחוק משתמש זה? ({deleting?.first_name} {deleting?.last_name})</Text>
+      </FormDialog>
+    </PageShell>
   );
 }
 

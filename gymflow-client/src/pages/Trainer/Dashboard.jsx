@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import apiService from '../../api/apiService';
 import { useAuth } from '../../hooks/useAuth';
-import { Box, Container, Heading, Text, SimpleGrid, Button, Flex, Card, List, Link } from '@chakra-ui/react';
-import { LuHouse, LuCalendarDays } from 'react-icons/lu';
+import { Box, Heading, Text, SimpleGrid, Button, Flex } from '@chakra-ui/react';
+import { LuCalendarDays, LuUsers, LuMessageSquare, LuCirclePlus, LuChartColumn, LuArrowLeft } from 'react-icons/lu';
+import { PageShell, Panel, PanelTitle, StatCard, ActionCard, EmptyState } from '../../components/ui/Page';
+import { formatToday, formatHour } from '../../utils/formatDate';
 
 function TrainerDashboardPage() {
   const [summary, setSummary] = useState(null);
@@ -11,6 +13,7 @@ function TrainerDashboardPage() {
   const [recentMessages, setRecentMessages] = useState([]);
   const { user } = useAuth();
   const trainerId = user?.id;
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (!trainerId) return;
@@ -20,81 +23,53 @@ function TrainerDashboardPage() {
   }, [trainerId]);
 
   return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.xl">
-        <Heading mb={8} color="brand.500" display="flex" alignItems="center" gap={3}><LuHouse aria-hidden="true" /> דשבורד מאמן</Heading>
+    <PageShell
+      title="דשבורד מאמן"
+      subtitle={user?.first_name ? `שלום, ${user.first_name}` : undefined}
+      aside={<Text color="gf.subtle" fontSize="sm">{formatToday()}</Text>}
+    >
+      <SimpleGrid columns={{ base: 1, md: 3 }} gap={5} mb={6}>
+        <StatCard icon={LuCalendarDays} label="כמות חוגים" value={summary?.classesCount ?? '-'} />
+        <StatCard icon={LuUsers} label="מתאמנים פעילים" value={summary?.activeTrainees ?? '-'} />
+        <StatCard icon={LuMessageSquare} label="הודעות אחרונות" value={recentMessages.length} />
+      </SimpleGrid>
 
-        <SimpleGrid columns={{ base: 1, md: 3 }} gap={6} mb={8}>
-          <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-            <Card.Body>
-              <Flex direction="column" align="center">
-                <Text color="gray.400" fontSize="lg">כמות חוגים</Text>
-                <Text color="brand.500" fontSize="4xl" fontWeight="bold">{summary?.classesCount ?? '-'}</Text>
+      <Panel mb={10}>
+        <PanelTitle aside={
+          <Button asChild variant="ghost" color="brand.400" h="36px" px={3} fontSize="sm" _hover={{ bg: 'gf.mint' }}>
+            <RouterLink to="/trainer/schedule">למערכת המלאה <LuArrowLeft aria-hidden="true" /></RouterLink>
+          </Button>
+        }>
+          לוח חוגים שבועי (מוקטן)
+        </PanelTitle>
+        {upcomingClasses.length === 0 ? (
+          <EmptyState icon={LuCalendarDays}>אין חוגים קרובים</EmptyState>
+        ) : (
+          <SimpleGrid as="ul" listStyleType="none" m={0} p={0} columns={{ base: 1, md: 2 }} gap={3}>
+            {upcomingClasses.map(cls => (
+              <Flex as="li" key={cls.id} align="center" gap={4} bg="gf.surface" borderRadius="14px" p={4}>
+                <Flex direction="column" align="center" justify="center" minW="64px" h="56px" borderRadius="12px" bg="gf.mint" color="brand.400" lineHeight="1.15" px={2}>
+                  <Text fontSize="xs">{new Date(cls.start_time).toLocaleDateString('he-IL', { weekday: 'short', day: 'numeric', month: 'numeric' })}</Text>
+                  <Text fontSize="md" fontWeight="800" dir="ltr">{formatHour(cls.start_time)}</Text>
+                </Flex>
+                <Box minW={0}>
+                  <Text color="gf.text" fontWeight="700">{cls.name}</Text>
+                  {cls.room_name && <Text color="gf.subtle" fontSize="sm">{cls.room_name}</Text>}
+                </Box>
               </Flex>
-            </Card.Body>
-          </Card.Root>
+            ))}
+          </SimpleGrid>
+        )}
+      </Panel>
 
-          <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-            <Card.Body>
-              <Flex direction="column" align="center">
-                <Text color="gray.400" fontSize="lg">מתאמנים פעילים</Text>
-                <Text color="brand.500" fontSize="4xl" fontWeight="bold">{summary?.activeTrainees ?? '-'}</Text>
-              </Flex>
-            </Card.Body>
-          </Card.Root>
-
-          <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-            <Card.Body>
-              <Flex direction="column" align="center">
-                <Text color="gray.400" fontSize="lg">הודעות אחרונות</Text>
-                <Text color="brand.500" fontSize="4xl" fontWeight="bold">{recentMessages.length}</Text>
-              </Flex>
-            </Card.Body>
-          </Card.Root>
-        </SimpleGrid>
-
-        <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px" mb={8}>
-          <Card.Body>
-            <Heading size="md" mb={4} color="brand.400">לוח חוגים שבועי (מוקטן)</Heading>
-            {upcomingClasses.length === 0 ? (
-              <Text color="gray.400">אין חוגים קרובים</Text>
-            ) : (
-              <List.Root spacing={2}>
-                {upcomingClasses.map(cls => (
-                  <List.Item key={cls.id} color="gray.300">
-                    <List.Indicator color="brand.500" asChild><LuCalendarDays aria-hidden="true" /></List.Indicator>
-                    {cls.day} {cls.time} - {cls.title}
-                  </List.Item>
-                ))}
-              </List.Root>
-            )}
-          </Card.Body>
-        </Card.Root>
-
-        <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-          <Card.Body>
-            <Heading size="md" mb={4} color="brand.400">קיצורי דרך</Heading>
-            <Flex gap={4} wrap="wrap">
-              <Link asChild>
-                <RouterLink to="/trainer/classes">
-                  <Button colorPalette="brand" variant="outline">הוסף חוג</Button>
-                </RouterLink>
-              </Link>
-              <Link asChild>
-                <RouterLink to="/trainer/messages">
-                  <Button colorPalette="brand" variant="outline">הודעות</Button>
-                </RouterLink>
-              </Link>
-              <Link asChild>
-                <RouterLink to="/trainer/trainees">
-                  <Button colorPalette="brand" variant="outline">רשימת מתאמנים</Button>
-                </RouterLink>
-              </Link>
-            </Flex>
-          </Card.Body>
-        </Card.Root>
-      </Container>
-    </Box>
+      <Heading as="h2" fontSize="xl" fontWeight="800" color="gf.text" mb={4}>קיצורי דרך</Heading>
+      <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} gap={4}>
+        <ActionCard icon={LuCirclePlus} label="הוסף חוג" onClick={() => navigate('/trainer/classes')} />
+        <ActionCard icon={LuMessageSquare} label="הודעות" onClick={() => navigate('/trainer/messages')} />
+        <ActionCard icon={LuUsers} label="רשימת מתאמנים" onClick={() => navigate('/trainer/assign-program')} />
+        <ActionCard icon={LuChartColumn} label="סטטיסטיקות" onClick={() => navigate('/trainer/stats')} />
+      </SimpleGrid>
+    </PageShell>
   );
 }
 

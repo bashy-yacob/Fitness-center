@@ -26,7 +26,6 @@ import TraineeDashboard from './pages/Trainee/Dashboard.jsx';
 import ClassesPage from './pages/Trainee/ClassesPage.jsx';
 import MySchedulePage from './pages/Trainee/MySchedulePage.jsx';
 import ProfilePage from './pages/all/ProfilePage.jsx';
-import PurchaseSubscriptionPage from './pages/Trainee/PurchaseSubscriptionPage.jsx';
 import TraineeMessagesPage from './pages/Trainee/TraineeMessagesPage.jsx';
 import TrainingProgramPage from './pages/Trainee/TrainingProgramPage.jsx';
 import SubscriptionManagementPage from './pages/Trainee/SubscriptionManagementPage.jsx';
@@ -41,6 +40,8 @@ import LandingPage from './pages/all/LandingPage.jsx';
 // Components
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import Navbar from './components/Navbar.jsx';
+import PageToaster from './components/ui/PageToaster';
+import { toaster } from './components/ui/toaster';
 import MessagesRedirector from './components/MessagesRedirector.jsx';
 
 function App() {
@@ -155,6 +156,7 @@ function App() {
                     {/* Catch-all route - redirect to home */}
                     <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
+                <PageToaster toaster={toaster} />
             </main>
         </Box>
     );

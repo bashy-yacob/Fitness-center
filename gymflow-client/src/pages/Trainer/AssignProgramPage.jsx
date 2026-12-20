@@ -1,15 +1,16 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState } from 'react';
 import apiService from '../../api/apiService';
 import { assignTrainingProgram } from '../../api/assignProgramService';
 import { getTraineeProgramHistory, unassignTraineeActiveProgram } from '../../api/traineeProgramService';
 import { useAuth } from '../../hooks/useAuth';
-import { Box, Container, Heading, Button, Flex, Input, NativeSelect, Text, SimpleGrid, Card, Alert, Dialog, List } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-    placement: 'top',
-    duration: 5000,
-});
+import { Box, Button, Flex, Grid, Text } from '@chakra-ui/react';
+import { LuUser, LuSave, LuClipboardList } from 'react-icons/lu';
+import { PageShell, Panel, PanelTitle, EmptyState } from '../../components/ui/Page';
+import { StatusBadge } from '../../components/ui/DataTable';
+import FormDialog from '../../components/ui/FormDialog';
+import { InputField, SelectInputField } from '../../components/ui/FormFields';
+import { primaryButton, outlineButton } from '../../components/ui/buttonStyles';
 
 export default function AssignProgramPage() {
     const [trainees, setTrainees] = useState([]);
@@ -91,168 +92,145 @@ export default function AssignProgramPage() {
     const selectedTraineeObj = trainees.find(t => String(t.id) === String(selectedTrainee));
 
     return (
-        <Box bg="dark.bg" minH="100vh" py={10}>
-            <Container maxW="container.xl">
-                <Heading mb={8} color="brand.500">שיוך תוכנית למתאמן</Heading>
-
-                <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px" mb={8}>
-                    <Card.Body>
-                        <form onSubmit={handleSubmit}>
-                            <SimpleGrid columns={{ base: 1, md: 2 }} gap={8} mb={6}>
-                                <Box>
-                                    <Text mb={2} color="gray.300">חפש מתאמן:</Text>
-                                    <Input
-                                        value={traineeSearch}
-                                        onChange={e => setTraineeSearch(e.target.value)}
-                                        placeholder="הקלד שם..."
-                                        mb={2}
-                                        bg="dark.bg"
-                                        color="white"
-                                        borderColor="dark.border"
-                                    />
-                                    <NativeSelect.Root>
-                                        <NativeSelect.Field
-                                            value={selectedTrainee}
-                                            onChange={e => setSelectedTrainee(e.target.value)}
-                                            required
-                                            bg="dark.bg"
-                                            color="white"
-                                            borderColor="dark.border"
-                                        >
-                                            <option value="">--בחר--</option>
-                                            {filteredTrainees.map(t => (
-                                                <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>
-                                            ))}
-                                        </NativeSelect.Field>
-                                    </NativeSelect.Root>
-                                    {selectedTrainee && (
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            mt={2}
-                                            onClick={() => setShowTraineeDetails(true)}
-                                        >
-                                            פרטי מתאמן
-                                        </Button>
-                                    )}
-                                </Box>
-
-                                <Box>
-                                    <Text mb={2} color="gray.300">חפש תוכנית:</Text>
-                                    <Input
-                                        value={programSearch}
-                                        onChange={e => setProgramSearch(e.target.value)}
-                                        placeholder="הקלד שם תוכנית..."
-                                        mb={2}
-                                        bg="dark.bg"
-                                        color="white"
-                                        borderColor="dark.border"
-                                    />
-                                    <NativeSelect.Root>
-                                        <NativeSelect.Field
-                                            value={selectedProgram}
-                                            onChange={e => setSelectedProgram(e.target.value)}
-                                            required
-                                            bg="dark.bg"
-                                            color="white"
-                                            borderColor="dark.border"
-                                        >
-                                            <option value="">--בחר--</option>
-                                            {filteredPrograms.map(p => (
-                                                <option key={p.id} value={p.id}>{p.name}</option>
-                                            ))}
-                                        </NativeSelect.Field>
-                                    </NativeSelect.Root>
-                                </Box>
-                            </SimpleGrid>
-
-                            <Flex gap={4}>
-                                <Button type="submit" colorPalette="brand">שמור</Button>
-                                {currentProgram && (
-                                    <Button type="button" colorPalette="red" variant="outline" onClick={handleUnassign}>בטל שיוך</Button>
+        <PageShell title="שיוך תוכנית למתאמן">
+            <Grid templateColumns={{ base: 'minmax(0, 1fr)', lg: 'minmax(0, 1.1fr) minmax(0, 0.9fr)' }} gap={5} alignItems="start">
+                <Panel as="form" onSubmit={handleSubmit}>
+                    <Flex direction="column" gap={6}>
+                        <Box>
+                            <Text as="h2" fontSize="md" fontWeight="700" color="gf.text" mb={3}>
+                                <Box as="span" color="brand.400" me={2}>1</Box>בחר מתאמן
+                            </Text>
+                            <Flex direction="column" gap={3}>
+                                <InputField
+                                    type="text"
+                                    aria-label="חפש מתאמן"
+                                    placeholder="חפש מתאמן: הקלד שם..."
+                                    value={traineeSearch}
+                                    onChange={e => setTraineeSearch(e.target.value)}
+                                />
+                                <SelectInputField aria-label="מתאמן" value={selectedTrainee} onChange={e => setSelectedTrainee(e.target.value)} required>
+                                    <option value="">--בחר--</option>
+                                    {filteredTrainees.map(t => (
+                                        <option key={t.id} value={t.id}>{t.first_name} {t.last_name}</option>
+                                    ))}
+                                </SelectInputField>
+                                {selectedTrainee && (
+                                    <Button {...outlineButton} h="40px" fontSize="sm" alignSelf="flex-start" type="button" onClick={() => setShowTraineeDetails(true)}>
+                                        <LuUser aria-hidden="true" /> פרטי מתאמן
+                                    </Button>
                                 )}
                             </Flex>
-                        </form>
-                    </Card.Body>
-                </Card.Root>
+                        </Box>
 
-                {currentProgram && (
-                    <Alert.Root status="info" mb={6} variant="subtle" colorPalette="blue">
-                        <Alert.Title>תוכנית נוכחית:</Alert.Title>
-                        <Alert.Description>
-                            {currentProgram.program_name} (הוקצתה ב-{new Date(currentProgram.assigned_date).toLocaleDateString('he-IL')})
-                        </Alert.Description>
-                    </Alert.Root>
+                        <Box>
+                            <Text as="h2" fontSize="md" fontWeight="700" color="gf.text" mb={3}>
+                                <Box as="span" color="brand.400" me={2}>2</Box>בחר תוכנית
+                            </Text>
+                            <Flex direction="column" gap={3}>
+                                <InputField
+                                    type="text"
+                                    aria-label="חפש תוכנית"
+                                    placeholder="חפש תוכנית: הקלד שם תוכנית..."
+                                    value={programSearch}
+                                    onChange={e => setProgramSearch(e.target.value)}
+                                />
+                                <SelectInputField aria-label="תוכנית אימון" value={selectedProgram} onChange={e => setSelectedProgram(e.target.value)} required>
+                                    <option value="">--בחר--</option>
+                                    {filteredPrograms.map(p => (
+                                        <option key={p.id} value={p.id}>{p.name}</option>
+                                    ))}
+                                </SelectInputField>
+                            </Flex>
+                        </Box>
+
+                        <Flex gap={3} borderTop="1px solid" borderColor="gf.line">
+                            <Button type="submit" {...primaryButton} mt={4} disabled={!selectedTrainee || !selectedProgram}>
+                                <LuSave aria-hidden="true" /> שמור
+                            </Button>
+                            {currentProgram && (
+                                <Button
+                                    type="button"
+                                    {...outlineButton}
+                                    mt={4}
+                                    color="red.300"
+                                    borderColor="red.400"
+                                    _hover={{ bg: 'red.500', borderColor: 'red.500', color: 'white' }}
+                                    onClick={handleUnassign}
+                                >
+                                    בטל שיוך
+                                </Button>
+                            )}
+                        </Flex>
+                    </Flex>
+                </Panel>
+
+                <Panel>
+                    <PanelTitle>היסטוריית תוכניות</PanelTitle>
+                    {!selectedTrainee ? (
+                        <EmptyState icon={LuClipboardList}>בחרו מתאמן כדי לראות את התוכנית הנוכחית וההיסטוריה שלו.</EmptyState>
+                    ) : (
+                        <Flex direction="column" gap={4}>
+                            {currentProgram && (
+                                <Box bg="gf.mint" border="1px solid" borderColor="brand.500" borderRadius="14px" p={4}>
+                                    <Text color="brand.400" fontSize="sm" fontWeight="700">תוכנית נוכחית:</Text>
+                                    <Text color="gf.text" fontSize="lg" fontWeight="800">{currentProgram.program_name}</Text>
+                                    <Text color="gf.muted" fontSize="sm">הוקצתה ב-{new Date(currentProgram.assigned_date).toLocaleDateString('he-IL')}</Text>
+                                </Box>
+                            )}
+                            {traineeHistory.length === 0 ? (
+                                <EmptyState icon={LuClipboardList}>למתאמן הזה עדיין אין תוכניות.</EmptyState>
+                            ) : (
+                                <Flex as="ol" direction="column" gap={2} listStyleType="none" m={0} p={0}>
+                                    {traineeHistory.map((h, i) => (
+                                        <Flex as="li" key={i} align="center" gap={3} bg="gf.surface" borderRadius="12px" p={3}>
+                                            <Box w="10px" h="10px" flexShrink={0} borderRadius="full" bg={h.is_active ? 'brand.500' : '#3b4547'} aria-hidden="true" />
+                                            <Box flex="1" minW={0}>
+                                                <Text color={h.is_active ? 'gf.text' : 'gf.soft'} fontWeight={h.is_active ? '700' : '500'}>{h.program_name}</Text>
+                                                <Text color="gf.subtle" fontSize="sm">{h.trainer_name} · {new Date(h.assigned_date).toLocaleDateString('he-IL')}</Text>
+                                            </Box>
+                                            {h.is_active ? <StatusBadge tone="success">פעילה</StatusBadge> : null}
+                                        </Flex>
+                                    ))}
+                                </Flex>
+                            )}
+                        </Flex>
+                    )}
+                </Panel>
+            </Grid>
+
+            <FormDialog
+                open={showConfirm}
+                onClose={() => setShowConfirm(false)}
+                title="אישור החלפת תוכנית"
+                submitLabel="כן, החלף"
+                onSubmit={doAssign}
+            >
+                <Text color="gf.soft">למתאמן כבר משויכת תוכנית פעילה. האם להחליף אותה?</Text>
+            </FormDialog>
+
+            <FormDialog
+                open={showTraineeDetails}
+                onClose={() => setShowTraineeDetails(false)}
+                title="פרטי מתאמן"
+                submitLabel="סגור"
+                onSubmit={() => setShowTraineeDetails(false)}
+                hideCancel
+            >
+                {selectedTraineeObj && (
+                    <Flex direction="column" gap={2}>
+                        {[
+                            { label: 'שם:', value: `${selectedTraineeObj.first_name} ${selectedTraineeObj.last_name}` },
+                            { label: 'אימייל:', value: selectedTraineeObj.email, ltr: true },
+                            { label: 'טלפון:', value: selectedTraineeObj.phone || selectedTraineeObj.phone_number || '—', ltr: true },
+                        ].map((row) => (
+                            <Flex key={row.label} gap={3} bg="gf.surface" borderRadius="12px" p={3}>
+                                <Text color="gf.subtle" minW="70px">{row.label}</Text>
+                                <Text color="gf.text" fontWeight="700" dir={row.ltr ? 'ltr' : undefined}>{row.value}</Text>
+                            </Flex>
+                        ))}
+                    </Flex>
                 )}
-
-                {traineeHistory.length > 0 && (
-                    <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-                        <Card.Body>
-                            <Heading size="md" mb={4} color="brand.400">היסטוריית תוכניות</Heading>
-                            <List.Root spacing={2}>
-                                {traineeHistory.map((h, i) => (
-                                    <List.Item key={i} color={h.is_active ? 'brand.400' : 'gray.400'} fontWeight={h.is_active ? 'bold' : 'normal'}>
-                                        <List.Indicator color={h.is_active ? 'brand.500' : 'gray.500'}>•</List.Indicator>
-                                        {h.program_name} ({h.trainer_name}) - {new Date(h.assigned_date).toLocaleDateString('he-IL')} {h.is_active ? '(פעילה)' : ''}
-                                    </List.Item>
-                                ))}
-                            </List.Root>
-                        </Card.Body>
-                    </Card.Root>
-                )}
-
-                {/* Confirm Dialog */}
-                <Dialog.Root open={showConfirm} onOpenChange={() => setShowConfirm(false)}>
-                    <Dialog.Backdrop />
-                    <Dialog.Positioner>
-                        <Dialog.Content bg="dark.card" borderColor="dark.border">
-                            <Dialog.CloseTrigger color="gray.400" />
-                            <Dialog.Header>
-                                <Dialog.Title color="brand.400">אישור החלפת תוכנית</Dialog.Title>
-                            </Dialog.Header>
-                            <Dialog.Body>
-                                <Text color="white">למתאמן כבר משויכת תוכנית פעילה. האם להחליף אותה?</Text>
-                            </Dialog.Body>
-                            <Dialog.Footer>
-                                <Button variant="outline" onClick={() => setShowConfirm(false)}>ביטול</Button>
-                                <Button colorPalette="brand" onClick={doAssign}>כן, החלף</Button>
-                            </Dialog.Footer>
-                        </Dialog.Content>
-                    </Dialog.Positioner>
-                </Dialog.Root>
-
-                {/* Trainee Details Dialog */}
-                <Dialog.Root open={showTraineeDetails} onOpenChange={() => setShowTraineeDetails(false)}>
-                    <Dialog.Backdrop />
-                    <Dialog.Positioner>
-                        <Dialog.Content bg="dark.card" borderColor="dark.border">
-                            <Dialog.CloseTrigger color="gray.400" />
-                            <Dialog.Header>
-                                <Dialog.Title color="brand.400">פרטי מתאמן</Dialog.Title>
-                            </Dialog.Header>
-                            <Dialog.Body>
-                                {selectedTraineeObj && (
-                                    <List.Root spacing={2} color="white">
-                                        <List.Item>
-                                            <Text as="span" fontWeight="bold" color="brand.400">שם:</Text> {selectedTraineeObj.first_name} {selectedTraineeObj.last_name}
-                                        </List.Item>
-                                        <List.Item>
-                                            <Text as="span" fontWeight="bold" color="brand.400">אימייל:</Text> {selectedTraineeObj.email}
-                                        </List.Item>
-                                        <List.Item>
-                                            <Text as="span" fontWeight="bold" color="brand.400">טלפון:</Text> {selectedTraineeObj.phone}
-                                        </List.Item>
-                                    </List.Root>
-                                )}
-                            </Dialog.Body>
-                            <Dialog.Footer>
-                                <Button onClick={() => setShowTraineeDetails(false)} colorPalette="brand">סגור</Button>
-                            </Dialog.Footer>
-                        </Dialog.Content>
-                    </Dialog.Positioner>
-                </Dialog.Root>
-
-            </Container>
-        </Box>
+            </FormDialog>
+        </PageShell>
     );
 }

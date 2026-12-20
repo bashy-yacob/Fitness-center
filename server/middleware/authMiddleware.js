@@ -66,4 +66,12 @@ const isTrainee = (req, res, next) => {
   }
 };
 
-export { verifyToken, optionalAuth, isAdmin, isTrainer, isTrainee };
+// מנהל או מאמן (למשל קריאת רשימת החדרים לצורך יצירת חוג)
+const isAdminOrTrainer = (req, res, next) => {
+  if (req.user && (req.user.user_type === 'admin' || req.user.user_type === 'trainer')) {
+    return next();
+  }
+  return res.status(403).json({ message: 'Forbidden: Admin or trainer access required' });
+};
+
+export { verifyToken, optionalAuth, isAdmin, isTrainer, isTrainee, isAdminOrTrainer };

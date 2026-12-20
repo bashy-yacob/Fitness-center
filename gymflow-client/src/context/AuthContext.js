@@ -55,7 +55,6 @@ export const AuthProvider = ({ children }) => {
     const login = async (email, password) => {
         const { token } = await apiService.post('/auth/login', { email, password });
         localStorage.setItem('token', token);
-        const decodedToken = jwtDecode(token);
         const fullUser = await apiService.get('/users/me');
         setUser(fullUser);
         setAuthError(null);

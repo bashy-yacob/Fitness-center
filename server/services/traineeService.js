@@ -69,7 +69,6 @@ export async function getTraineeDashboard(traineeId) {
 export async function findActiveProgramForTrainee(traineeId) {
     const connection = await pool.getConnection();
     try {
-        // === כאן השאילתה המתוקנת והמפושטת ===
         const query = `
             SELECT 
                 tp.id,
@@ -80,12 +79,13 @@ export async function findActiveProgramForTrainee(traineeId) {
             FROM 
                 trainee_programs AS tep
             INNER JOIN training_programs AS tp ON tep.program_id = tp.id
-            INNER JOIN users AS u ON tp.created_by_trainer_id = u.id   
+            INNER JOIN users AS u ON tp.created_by_trainer_id = u.id
+            WHERE tep.trainee_id = ? AND tep.is_active = TRUE
+            ORDER BY tep.assigned_date DESC, tep.id DESC
             LIMIT 1;
         `;
 
         const [rows] = await connection.execute(query, [traineeId]);
-        console.log('[Service] SQL query result (rows):', rows);
         return rows[0] || null;
 
     } catch (error) {
@@ -135,6 +135,44 @@ export async function getAllTrainingPrograms() {
     try {
         const [rows] = await connection.execute('SELECT id, name FROM training_programs');
         return rows;
+    } finally {
+        connection.release();
+    }
+}
+/**
+ * היסטוריית תוכניות האימון של מתאמן, מהחדשה לישנה
+ */
+export async function getTraineeProgramHistory(traineeId) {
+    const connection = await pool.getConnection();
+    try {
+        const [rows] = await connection.execute(
+            `SELECT tp.id, tp.program_id, tp.assigned_date, tp.is_active,
+                    p.name AS program_name,
+                    CONCAT(u.first_name, ' ', u.last_name) AS trainer_name
+             FROM trainee_programs tp
+             JOIN training_programs p ON p.id = tp.program_id
+             LEFT JOIN users u ON u.id = p.created_by_trainer_id
+             WHERE tp.trainee_id = ?
+             ORDER BY tp.assigned_date DESC, tp.id DESC`,
+            [traineeId]
+        );
+        return rows.map((row) => ({ ...row, is_active: Boolean(row.is_active) }));
+    } finally {
+        connection.release();
+    }
+}
+
+/**
+ * ביטול השיוך של התוכנית הפעילה של מתאמן
+ */
+export async function unassignActiveProgram(traineeId) {
+    const connection = await pool.getConnection();
+    try {
+        const [result] = await connection.execute(
+            'UPDATE trainee_programs SET is_active = FALSE WHERE trainee_id = ? AND is_active = TRUE',
+            [traineeId]
+        );
+        return result.affectedRows;
     } finally {
         connection.release();
     }

@@ -1,19 +1,20 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import apiService from '../../api/apiService';
-import { Box, Container, Heading, Text, Button, Flex, Spinner, Alert, Table } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-    placement: 'top',
-    duration: 5000,
-});
+import { Box, Text, Button } from '@chakra-ui/react';
+import { LuCalendarDays } from 'react-icons/lu';
+import { PageShell, LoadingState, ErrorState, EmptyState, Panel } from '../../components/ui/Page';
+import DataTable, { StatusBadge } from '../../components/ui/DataTable';
+import FormDialog from '../../components/ui/FormDialog';
+import { outlineButton } from '../../components/ui/buttonStyles';
 
 function MySchedulePage() {
     const [myClasses, setMyClasses] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [unregisteringId, setUnregisteringId] = useState(null);
+    const [confirmClass, setConfirmClass] = useState(null);
     const { user } = useAuth();
 
     useEffect(() => {
@@ -25,9 +26,8 @@ function MySchedulePage() {
             try {
                 const response = await apiService.get('/classes/my-registrations');
                 setMyClasses(response);
-            } catch (err) {
+            } catch {
                 setError('אירעה שגיאה בטעינת מערך השיעורים שלך.');
-                console.error(err);
             } finally {
                 setLoading(false);
             }
@@ -37,9 +37,6 @@ function MySchedulePage() {
     }, [user]);
 
     const handleUnregister = async (classId) => {
-        const confirmMessage = "האם לבטל את ההרשמה לחוג?\nשים/י לב: הנהלת המכון תיצור עמך קשר לגבי ההחזר הכספי.";
-        if (!window.confirm(confirmMessage)) return;
-
         setUnregisteringId(classId);
         setError('');
 
@@ -64,90 +61,85 @@ function MySchedulePage() {
             setError(errorMessage);
         } finally {
             setUnregisteringId(null);
+            setConfirmClass(null);
         }
     };
 
     if (loading) {
-        return (
-            <Flex justify="center" align="center" minH="100vh" bg="dark.bg">
-                <Spinner size="xl" color="brand.500" />
-                <Text ml={4} color="white">טוען את מערך השיעורים שלך...</Text>
-            </Flex>
-        );
+        return <PageShell><LoadingState text="טוען את מערך השיעורים שלך..." /></PageShell>;
     }
 
+    const statusInfo = {
+        registered: { label: 'רשום', tone: 'success' },
+        cancelled: { label: 'בוטל', tone: 'danger' },
+        attended: { label: 'השתתף', tone: 'neutral' },
+    };
+
+    const columns = [
+        { key: 'name', label: 'שם החוג', render: (cls) => <Text as="span" color="gf.text" fontWeight="700">{cls.name}</Text> },
+        { key: 'trainer_name', label: 'מאמן/ת' },
+        {
+            key: 'start_time',
+            label: 'תאריך ושעה',
+            render: (cls) => new Date(cls.start_time).toLocaleString('he-IL', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit',
+            }),
+        },
+        {
+            key: 'status',
+            label: 'סטטוס',
+            render: (cls) => {
+                const info = statusInfo[cls.status] || { label: cls.status || 'לא ידוע', tone: 'neutral' };
+                return <StatusBadge tone={info.tone}>{info.label}</StatusBadge>;
+            },
+        },
+        {
+            key: 'actions',
+            label: 'פעולות',
+            render: (cls) => cls.status === 'registered' && (
+                <Button
+                    {...outlineButton}
+                    h="38px"
+                    px={4}
+                    fontSize="sm"
+                    color="red.300"
+                    borderColor="red.400"
+                    _hover={{ bg: 'red.500', borderColor: 'red.500', color: 'white' }}
+                    onClick={() => setConfirmClass(cls)}
+                    disabled={unregisteringId === cls.id}
+                >
+                    בטל הרשמה
+                </Button>
+            ),
+        },
+    ];
+
     return (
-        <Box bg="dark.bg" minH="100vh" py={10}>
-            <Container maxW="container.xl">
-                <Heading mb={8} color="brand.500">מערך השיעורים שלי</Heading>
+        <PageShell title="מערך השיעורים שלי">
+            {error && <Box mb={4}><ErrorState>{error}</ErrorState></Box>}
 
-                {error && (
-                    <Alert.Root status="error" mb={4}>
-                        <Alert.Title>{error}</Alert.Title>
-                    </Alert.Root>
-                )}
+            {myClasses.length === 0 ? (
+                <Panel><EmptyState icon={LuCalendarDays}>עדיין לא נרשמת לאף חוג. זה הזמן להתחיל!</EmptyState></Panel>
+            ) : (
+                <DataTable columns={columns} rows={myClasses} caption="מערך השיעורים שלי" />
+            )}
 
-                {myClasses.length === 0 ? (
-                    <Text color="gray.400" fontSize="lg" textAlign="center" py={10}>
-                        עדיין לא נרשמת לאף חוג. זה הזמן להתחיל!
-                    </Text>
-                ) : (
-                    <Box overflowX="auto">
-                        <Table.Root variant="outline" bg="dark.card">
-                            <Table.Header>
-                                <Table.Row>
-                                    <Table.ColumnHeader color="brand.400">שם החוג</Table.ColumnHeader>
-                                    <Table.ColumnHeader color="brand.400">מאמן/ת</Table.ColumnHeader>
-                                    <Table.ColumnHeader color="brand.400">תאריך ושעה</Table.ColumnHeader>
-                                    <Table.ColumnHeader color="brand.400">סטטוס</Table.ColumnHeader>
-                                    <Table.ColumnHeader color="brand.400">פעולות</Table.ColumnHeader>
-                                </Table.Row>
-                            </Table.Header>
-                            <Table.Body>
-                                {myClasses.map(cls => (
-                                    <Table.Row key={cls.id}>
-                                        <Table.Cell color="white">{cls.name}</Table.Cell>
-                                        <Table.Cell color="white">{cls.trainer_name}</Table.Cell>
-                                        <Table.Cell color="white">
-                                            {new Date(cls.start_time).toLocaleString('he-IL', {
-                                                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
-                                                hour: '2-digit', minute: '2-digit'
-                                            })}
-                                        </Table.Cell>
-                                        <Table.Cell>
-                                            <Box
-                                                as="span"
-                                                px={3}
-                                                py={1}
-                                                borderRadius="md"
-                                                bg={cls.status === 'registered' ? 'green.600' : cls.status === 'cancelled' ? 'red.600' : 'gray.600'}
-                                                color="white"
-                                                fontSize="sm"
-                                            >
-                                                {({ registered: 'רשום', cancelled: 'בוטל', attended: 'השתתף' })[cls.status] || cls.status || 'לא ידוע'}
-                                            </Box>
-                                        </Table.Cell>
-                                        <Table.Cell>
-                                            {cls.status === 'registered' && (
-                                                <Button
-                                                    onClick={() => handleUnregister(cls.id)}
-                                                    disabled={unregisteringId === cls.id}
-                                                    loading={unregisteringId === cls.id}
-                                                    colorPalette="red"
-                                                    size="sm"
-                                                >
-                                                    {unregisteringId === cls.id ? 'מבטל...' : 'בטל הרשמה'}
-                                                </Button>
-                                            )}
-                                        </Table.Cell>
-                                    </Table.Row>
-                                ))}
-                            </Table.Body>
-                        </Table.Root>
-                    </Box>
-                )}
-            </Container>
-        </Box>
+            <FormDialog
+                open={!!confirmClass}
+                onClose={() => setConfirmClass(null)}
+                title="ביטול הרשמה לחוג"
+                submitLabel={unregisteringId ? 'מבטל...' : 'בטל הרשמה'}
+                onSubmit={() => handleUnregister(confirmClass.id)}
+                submitting={!!unregisteringId}
+                danger
+            >
+                <Text color="gf.soft" lineHeight="1.7">
+                    האם לבטל את ההרשמה לחוג {confirmClass?.name}?
+                    <br />
+                    שים/י לב: הנהלת המכון תיצור עמך קשר לגבי ההחזר הכספי.
+                </Text>
+            </FormDialog>
+        </PageShell>
     );
 }
 

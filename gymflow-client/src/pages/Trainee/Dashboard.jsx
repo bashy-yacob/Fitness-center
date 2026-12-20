@@ -2,8 +2,10 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiService from '../../api/apiService.js';
 import { useAuth } from '../../hooks/useAuth.js';
-import { Box, Container, Heading, Text, SimpleGrid, Button, Flex, Spinner, Alert, Card } from '@chakra-ui/react';
-import { LuCalendarDays, LuDumbbell, LuMessageSquare } from 'react-icons/lu';
+import { Box, Heading, Text, SimpleGrid, Flex } from '@chakra-ui/react';
+import { LuCalendarDays, LuDumbbell, LuMessageSquare, LuIdCard, LuTrophy } from 'react-icons/lu';
+import { PageShell, LoadingState, ErrorState, EmptyState, Panel, PanelTitle, StatCard, ActionCard } from '../../components/ui/Page';
+import { formatToday } from '../../utils/formatDate';
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -38,8 +40,7 @@ const Dashboard = () => {
         };
         setDashboardData(formattedData);
 
-      } catch (err) {
-        console.error("Failed to fetch dashboard data:", err);
+      } catch {
         setError("אירעה שגיאה בטעינת הנתונים. אנא נסה/י שוב מאוחר יותר.");
       } finally {
         setLoading(false);
@@ -50,91 +51,55 @@ const Dashboard = () => {
   }, [traineeId]);
 
   if (loading) {
-    return (
-      <Flex justify="center" align="center" minH="100vh" bg="dark.bg">
-        <Spinner size="xl" color="brand.500" />
-        <Text ml={4} color="white">טוען נתונים...</Text>
-      </Flex>
-    );
+    return <PageShell><LoadingState /></PageShell>;
   }
 
   if (error) {
-    return (
-      <Container mt={10}>
-        <Alert.Root status="error">
-          <Alert.Title>שגיאה: {error}</Alert.Title>
-        </Alert.Root>
-      </Container>
-    );
+    return <PageShell title="לוח בקרה"><ErrorState>שגיאה: {error}</ErrorState></PageShell>;
   }
 
   if (!dashboardData) {
-    return (
-      <Container mt={10}>
-        <Text color="white">לא נמצא מידע עבור לוח הבקרה.</Text>
-      </Container>
-    );
+    return <PageShell title="לוח בקרה"><EmptyState>לא נמצא מידע עבור לוח הבקרה.</EmptyState></PageShell>;
   }
 
+  const isActive = dashboardData.subscriptionStatus === 'פעיל';
+
   return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.xl">
-        <Heading mb={8} color="brand.500">לוח בקרה</Heading>
-
-        <SimpleGrid columns={{ base: 1, md: 2 }} gap={6} mb={8}>
-          <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-            <Card.Body>
-              <Heading size="md" mb={4} color="brand.400">סטטוס המנוי</Heading>
-              <Text color="gray.300">
-                <Text as="span" fontWeight="bold" color="brand.400">מצב:</Text> {dashboardData.subscriptionStatus}
-              </Text>
-              <Text color="gray.300">
-                <Text as="span" fontWeight="bold" color="brand.400">תוקף עד:</Text> {dashboardData.subscriptionEndDate}
-              </Text>
-            </Card.Body>
-          </Card.Root>
-
-          <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-            <Card.Body>
-              <Heading size="md" mb={4} color="brand.400">חוגים שהושלמו</Heading>
-              <Text fontSize="4xl" fontWeight="bold" color="brand.500" textAlign="center">
-                {dashboardData.completedClasses}
-              </Text>
-            </Card.Body>
-          </Card.Root>
-        </SimpleGrid>
-
-        <Box>
-          <Heading size="lg" mb={4} color="brand.400">פעולות מהירות</Heading>
-          <Flex direction={{ base: 'column', md: 'row' }} gap={4}>
-            <Button
-              onClick={() => navigate('/trainee/classes')}
-              colorPalette="brand"
-              size="lg"
-              flex={1}
-            >
-              <LuCalendarDays aria-hidden="true" /> הרשמה לחוג
-            </Button>
-            <Button
-              onClick={() => navigate('/trainee/training-program')}
-              colorPalette="brand"
-              size="lg"
-              flex={1}
-            >
-              <LuDumbbell aria-hidden="true" /> צפייה בתוכנית האימון
-            </Button>
-            <Button
-              onClick={() => navigate('/trainee/messages')}
-              colorPalette="brand"
-              size="lg"
-              flex={1}
-            >
-              <LuMessageSquare aria-hidden="true" /> שליחת הודעה למאמן
-            </Button>
+    <PageShell
+      title="לוח בקרה"
+      subtitle={user?.first_name ? `שלום, ${user.first_name}` : undefined}
+      aside={<Text color="gf.subtle" fontSize="sm">{formatToday()}</Text>}
+    >
+      <SimpleGrid columns={{ base: 1, md: 2 }} gap={5} mb={10}>
+        <Panel>
+          <PanelTitle aside={
+            <Text as="span" fontSize="sm" fontWeight="700" px={3} py={1} borderRadius="full" bg={isActive ? 'gf.mint' : '#3b2a2a'} color={isActive ? 'brand.400' : 'red.300'}>
+              {dashboardData.subscriptionStatus}
+            </Text>
+          }>
+            סטטוס המנוי
+          </PanelTitle>
+          <Flex align="center" gap={4}>
+            <Flex w="52px" h="52px" borderRadius="14px" bg="gf.mint" color="brand.400" align="center" justify="center" fontSize="24px">
+              <LuIdCard aria-hidden="true" />
+            </Flex>
+            <Box>
+              <Text color="gf.subtle" fontSize="sm">תוקף עד:</Text>
+              <Text color="gf.text" fontSize="28px" fontWeight="800" lineHeight="1.2">{dashboardData.subscriptionEndDate}</Text>
+            </Box>
           </Flex>
-        </Box>
-      </Container>
-    </Box>
+        </Panel>
+
+        <StatCard icon={LuTrophy} label="חוגים שהושלמו" value={dashboardData.completedClasses} />
+      </SimpleGrid>
+
+      <Heading as="h2" fontSize="xl" fontWeight="800" color="gf.text" mb={4}>פעולות מהירות</Heading>
+      <SimpleGrid columns={{ base: 1, md: 3 }} gap={4}>
+        <ActionCard icon={LuCalendarDays} label="הרשמה לחוג" onClick={() => navigate('/trainee/classes')} />
+        <ActionCard icon={LuDumbbell} label="צפייה בתוכנית האימון" onClick={() => navigate('/trainee/training-program')} />
+        <ActionCard icon={LuMessageSquare} label="שליחת הודעה למאמן" onClick={() => navigate('/trainee/messages')} />
+      </SimpleGrid>
+    </PageShell>
   );
 };
 

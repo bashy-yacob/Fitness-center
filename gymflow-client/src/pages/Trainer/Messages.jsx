@@ -1,16 +1,14 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Box, Flex, Text, Input, Checkbox, createToaster } from '@chakra-ui/react';
+import { Box, Flex, Text, Input, Checkbox } from '@chakra-ui/react';
 import apiService from '../../api/apiService';
 import { classService } from '../../api/classService';
 import { useAuth } from '../../hooks/useAuth';
 import MessagesCenter from '../../components/messages/MessagesCenter';
-import MessageDialog from '../../components/messages/MessageDialog';
+import FormDialog from '../../components/ui/FormDialog';
 import { TextAreaField, SelectField } from '../../components/messages/FormField';
 import { fromBroadcast, fromReceived, fromSent } from '../../components/messages/normalizeMessages';
 import { fieldStyles, labelStyles } from '../../components/ui/fieldStyles';
-import PageToaster from '../../components/ui/PageToaster';
-
-const toaster = createToaster({ placement: 'top', duration: 4000 });
 
 const sendModes = [
   { key: 'private', label: 'הודעה פרטית' },
@@ -131,7 +129,7 @@ export default function TrainerMessagesPage() {
         onCompose={openCompose}
       />
 
-      <MessageDialog
+      <FormDialog
         open={composeOpen}
         onClose={() => setComposeOpen(false)}
         title="הודעה חדשה"
@@ -230,9 +228,7 @@ export default function TrainerMessagesPage() {
           required
           rows={4}
         />
-      </MessageDialog>
-
-      <PageToaster toaster={toaster} />
+      </FormDialog>
     </>
   );
 }

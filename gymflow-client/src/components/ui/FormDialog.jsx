@@ -1,9 +1,9 @@
 import React from 'react';
 import { Dialog, CloseButton, Button, Flex, Text } from '@chakra-ui/react';
-import { primaryButton, outlineButton } from '../ui/buttonStyles';
+import { primaryButton, outlineButton } from './buttonStyles';
 
-// חלון אחיד לכתיבה, עריכה ואישור מחיקה של הודעות
-export default function MessageDialog({
+// חלון אחיד לטפסים ולאישור פעולות (כתיבה, עריכה, מחיקה)
+export default function FormDialog({
     open,
     onClose,
     title,
@@ -14,6 +14,7 @@ export default function MessageDialog({
     submitDisabled = false,
     error,
     danger = false,
+    hideCancel = false,
 }) {
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -51,7 +52,7 @@ export default function MessageDialog({
                         </Flex>
                     </Dialog.Body>
                     <Dialog.Footer gap={3}>
-                        <Button {...outlineButton} type="button" onClick={onClose}>ביטול</Button>
+                        {!hideCancel && <Button {...outlineButton} type="button" onClick={onClose}>ביטול</Button>}
                         <Button
                             {...primaryButton}
                             {...(danger ? { bg: 'red.500', borderColor: 'red.500', color: 'white', _hover: { bg: 'red.600', borderColor: 'red.600', color: 'white' } } : {})}

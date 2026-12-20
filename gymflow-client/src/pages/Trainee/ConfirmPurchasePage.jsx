@@ -1,13 +1,11 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiService from '../../api/apiService';
-import { Box, Container, Heading, Text, Button, Flex, Spinner, Alert, Card } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-  placement: 'top',
-  duration: 5000,
-});
+import { Box, Text, Button, Flex } from '@chakra-ui/react';
+import { LuCheck, LuArrowRight } from 'react-icons/lu';
+import { PageShell, LoadingState, ErrorState, EmptyState, Panel } from '../../components/ui/Page';
+import { primaryButton, outlineButton } from '../../components/ui/buttonStyles';
 
 function ConfirmPurchasePage() {
   const { packageId } = useParams();
@@ -24,7 +22,7 @@ function ConfirmPurchasePage() {
         const found = types.find((type) => String(type.id) === String(packageId));
         if (!found) throw new Error('חבילה לא נמצאה');
         setPackageInfo(found);
-      } catch (err) {
+      } catch {
         setError('שגיאה בטעינת החבילה');
       } finally {
         setLoading(false);
@@ -48,7 +46,7 @@ function ConfirmPurchasePage() {
         title: 'הרכישה בוצעה בהצלחה!',
       });
       navigate('/trainee/subscriptions/manage');
-    } catch (err) {
+    } catch {
       toaster.error({
         title: 'הרכישה נכשלה',
       });
@@ -59,76 +57,55 @@ function ConfirmPurchasePage() {
   };
 
   if (loading) {
-    return (
-      <Flex justify="center" align="center" minH="100vh" bg="dark.bg">
-        <Spinner size="xl" color="brand.500" />
-        <Text ml={4} color="white">טוען פרטי חבילה...</Text>
-      </Flex>
-    );
+    return <PageShell><LoadingState text="טוען פרטי חבילה..." /></PageShell>;
   }
 
   if (error) {
-    return (
-      <Container mt={10}>
-        <Alert.Root status="error">
-          <Alert.Title>{error}</Alert.Title>
-        </Alert.Root>
-      </Container>
-    );
+    return <PageShell title="אישור רכישת חבילה" maxW="720px"><ErrorState>{error}</ErrorState></PageShell>;
   }
 
   if (!packageInfo) {
-    return (
-      <Container mt={10}>
-        <Alert.Root status="warning">
-          <Alert.Title>לא נמצאה חבילה</Alert.Title>
-        </Alert.Root>
-      </Container>
-    );
+    return <PageShell title="אישור רכישת חבילה" maxW="720px"><EmptyState>לא נמצאה חבילה</EmptyState></PageShell>;
   }
 
+  const features = (packageInfo.description || '').split('\n').filter(Boolean);
+
   return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.md">
-        <Card.Root bg="dark.card" borderColor="dark.border" borderWidth="1px">
-          <Card.Body>
-            <Flex direction="column" gap={6} align="center" textAlign="center">
-              <Heading color="brand.500">אישור רכישת חבילה</Heading>
+    <PageShell title="אישור רכישת חבילה" maxW="720px">
+      <Panel p={{ base: 6, md: 8 }}>
+        <Text fontSize="lg" color="gf.soft" mb={5}>
+          האם לאשר רכישת החבילה: <Text as="span" fontWeight="800" color="brand.400">{packageInfo.name}</Text>?
+        </Text>
 
-              <Box>
-                <Text fontSize="lg" color="gray.300" mb={2}>
-                  האם לאשר רכישת החבילה: <Text as="span" fontWeight="bold" color="brand.400">{packageInfo.name}</Text>?
-                </Text>
-                <Text fontSize="xl" fontWeight="bold" color="white">
-                  מחיר: ₪{parseFloat(packageInfo.price).toFixed(0)} / {packageInfo.duration_days} ימים
-                </Text>
-              </Box>
+        <Flex align="baseline" gap={2} bg="gf.surface" borderRadius="16px" p={5} mb={5}>
+          <Text color="gf.subtle">מחיר:</Text>
+          <Text fontSize="40px" fontWeight="800" lineHeight="1" color="brand.500">₪{parseFloat(packageInfo.price).toFixed(0)}</Text>
+          <Text color="gf.subtle">/ {packageInfo.duration_days} ימים</Text>
+        </Flex>
 
-              <Flex gap={4} w="full" justify="center">
-                <Button
-                  onClick={() => navigate(-1)}
-                  disabled={processing}
-                  variant="outline"
-                  flex={1}
-                  maxW="200px"
-                >
-                  חזור
-                </Button>
-                <Button
-                  onClick={handlePurchase}
-                  loading={processing}
-                  colorPalette="brand"
-                  flex={1}
-                  maxW="200px"
-                >
-                  אשר ושלם
-                </Button>
+        {features.length > 0 && (
+          <Box as="ul" listStyleType="none" m={0} p={0} mb={6}>
+            {features.map((feature, idx) => (
+              <Flex as="li" key={idx} gap={3} align="flex-start" color="gf.soft" mb={2} lineHeight="1.6">
+                <Flex flexShrink={0} mt="3px" w="20px" h="20px" borderRadius="full" bg="gf.mint" color="brand.400" align="center" justify="center">
+                  <LuCheck size={13} strokeWidth={3} aria-hidden="true" />
+                </Flex>
+                {feature}
               </Flex>
-            </Flex>
-          </Card.Body>
-        </Card.Root>
-      </Container>
-    </Box>
+            ))}
+          </Box>
+        )}
+
+        <Flex gap={3} direction={{ base: 'column-reverse', sm: 'row' }}>
+          <Button {...outlineButton} flex={1} h="52px" onClick={() => navigate(-1)} disabled={processing}>
+            <LuArrowRight aria-hidden="true" /> חזור
+          </Button>
+          <Button {...primaryButton} flex={1} h="52px" onClick={handlePurchase} loading={processing}>
+            אשר ושלם
+          </Button>
+        </Flex>
+      </Panel>
+    </PageShell>
   );
 }
 

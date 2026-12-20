@@ -44,7 +44,6 @@ export async function createUserByAdmin(req, res, next) {
             await userService.createTraineeProfile(userId, req.body.date_of_birth, req.body.gender);
         }
         if (req.body.user_type === 'trainer') {
-            console.log('Creating trainer profile:', userId, req.body.specialization, req.body.bio);
             await userService.createTrainerProfile(userId, req.body.specialization, req.body.bio || '');
         }
         res.status(201).json({ message: 'User created successfully by admin', userId });

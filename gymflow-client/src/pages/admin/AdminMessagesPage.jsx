@@ -1,16 +1,14 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState, useCallback } from 'react';
-import { Button, createToaster } from '@chakra-ui/react';
+import { Button } from '@chakra-ui/react';
 import { LuPencil, LuTrash2 } from 'react-icons/lu';
 import apiService from '../../api/apiService.js';
 import { fetchAllOtherUsers } from '../../api/userService';
 import MessagesCenter from '../../components/messages/MessagesCenter';
-import MessageDialog from '../../components/messages/MessageDialog';
+import FormDialog from '../../components/ui/FormDialog';
 import { TextField, TextAreaField, SelectField } from '../../components/messages/FormField';
 import { fromBroadcast, fromReceived, fromSent, userTypeLabel } from '../../components/messages/normalizeMessages';
 import { outlineButton } from '../../components/ui/buttonStyles';
-import PageToaster from '../../components/ui/PageToaster';
-
-const toaster = createToaster({ placement: 'top', duration: 4000 });
 
 const smallAction = { ...outlineButton, h: '40px', px: 4, fontSize: 'sm' };
 
@@ -161,7 +159,7 @@ const AdminMessagesPage = () => {
         }
       />
 
-      <MessageDialog
+      <FormDialog
         open={composeOpen}
         onClose={() => setComposeOpen(false)}
         title="הודעה חדשה"
@@ -183,9 +181,9 @@ const AdminMessagesPage = () => {
           <TextField label="נושא" value={subject} onChange={setSubject} placeholder="נושא להודעה כללית" required />
         )}
         <TextAreaField label="תוכן ההודעה" value={content} onChange={setContent} required />
-      </MessageDialog>
+      </FormDialog>
 
-      <MessageDialog
+      <FormDialog
         open={!!editing}
         onClose={() => setEditing(null)}
         title="עריכת הודעה כללית"
@@ -196,9 +194,9 @@ const AdminMessagesPage = () => {
       >
         <TextField label="נושא" value={editSubject} onChange={setEditSubject} required />
         <TextAreaField label="תוכן ההודעה" value={editText} onChange={setEditText} />
-      </MessageDialog>
+      </FormDialog>
 
-      <MessageDialog
+      <FormDialog
         open={!!deleting}
         onClose={() => setDeleting(null)}
         title="מחיקת הודעה"
@@ -208,9 +206,7 @@ const AdminMessagesPage = () => {
         danger
       >
         האם למחוק את ההודעה "{deleting?.title}"? אי אפשר לבטל את הפעולה.
-      </MessageDialog>
-
-      <PageToaster toaster={toaster} />
+      </FormDialog>
     </>
   );
 };

@@ -29,3 +29,10 @@ export const outlineButton = {
     _hover: { bg: 'brand.400', color: '#08210f' },
     _disabled: { bg: 'transparent', borderColor: '#3a4547', color: '#8a9591', opacity: 1, cursor: 'not-allowed' },
 };
+
+// תוספת לכפתור מתאר עבור פעולה מסוכנת (מחיקה)
+export const dangerOutline = {
+    color: 'red.300',
+    borderColor: 'red.400',
+    _hover: { bg: 'red.500', borderColor: 'red.500', color: 'white' },
+};

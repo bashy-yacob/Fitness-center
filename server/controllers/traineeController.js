@@ -59,3 +59,25 @@ export async function getAllTrainingPrograms(req, res, next) {
         next(err);
     }
 }
+// היסטוריית תוכניות של מתאמן (למאמן ולמנהל)
+export async function getTraineeProgramHistory(req, res, next) {
+    try {
+        const history = await traineeService.getTraineeProgramHistory(parseInt(req.params.traineeId));
+        res.json(history);
+    } catch (err) {
+        next(err);
+    }
+}
+
+// ביטול שיוך התוכנית הפעילה של מתאמן (למאמן ולמנהל)
+export async function unassignActiveProgram(req, res, next) {
+    try {
+        const updated = await traineeService.unassignActiveProgram(parseInt(req.params.traineeId));
+        if (!updated) {
+            return res.status(404).json({ message: 'No active program to unassign' });
+        }
+        res.json({ success: true });
+    } catch (err) {
+        next(err);
+    }
+}
