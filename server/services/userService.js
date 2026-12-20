@@ -503,7 +503,7 @@ export async function getReceivedMessages(userId) {
     const connection = await pool.getConnection();
     try {
         const [rows] = await connection.execute(
-            `SELECT m.id, m.message_text, m.sent_at, m.message_type, m.sender_id, u.first_name AS sender_name, u.email AS sender_email
+            `SELECT m.id, m.message_text, m.sent_at, m.message_type, m.sender_id, CONCAT(u.first_name, ' ', u.last_name) AS sender_name, u.email AS sender_email
              FROM messages m
              LEFT JOIN users u ON m.sender_id = u.id
              WHERE m.receiver_id = ?

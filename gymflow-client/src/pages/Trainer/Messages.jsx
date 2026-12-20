@@ -1,29 +1,51 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { Box, Flex, Text, Input, Checkbox, createToaster } from '@chakra-ui/react';
 import apiService from '../../api/apiService';
 import { classService } from '../../api/classService';
 import { useAuth } from '../../hooks/useAuth';
-import { Box, Container, Heading, Button, Flex, Table, Input, Textarea, Text, Tabs, Badge, Checkbox, NativeSelect, Spinner, Card } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
+import MessagesCenter from '../../components/messages/MessagesCenter';
+import MessageDialog from '../../components/messages/MessageDialog';
+import { TextAreaField, SelectField } from '../../components/messages/FormField';
+import { fromBroadcast, fromReceived, fromSent } from '../../components/messages/normalizeMessages';
+import { fieldStyles, labelStyles } from '../../components/ui/fieldStyles';
+import PageToaster from '../../components/ui/PageToaster';
 
-const toaster = createToaster({
-  placement: 'top',
-  duration: 5000,
-});
+const toaster = createToaster({ placement: 'top', duration: 4000 });
+
+const sendModes = [
+  { key: 'private', label: 'הודעה פרטית' },
+  { key: 'class', label: 'הודעה לחוג' },
+];
 
 export default function TrainerMessagesPage() {
   const [trainees, setTrainees] = useState([]);
   const [classes, setClasses] = useState([]);
-  const [selectedTrainees, setSelectedTrainees] = useState([]);
-  const [selectedClass, setSelectedClass] = useState('');
-  const [messageText, setMessageText] = useState('');
   const [sentMessages, setSentMessages] = useState([]);
   const [receivedMessages, setReceivedMessages] = useState([]);
   const [broadcastMessages, setBroadcastMessages] = useState([]);
-  const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
-  const [search, setSearch] = useState('');
   const { user } = useAuth();
   const trainerId = user?.id;
+
+  // כתיבת הודעה חדשה
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [sendType, setSendType] = useState('private');
+  const [selectedTrainees, setSelectedTrainees] = useState([]);
+  const [selectedClass, setSelectedClass] = useState('');
+  const [messageText, setMessageText] = useState('');
+  const [search, setSearch] = useState('');
+  const [sending, setSending] = useState(false);
+
+  const loadMessages = useCallback(async () => {
+    const [sent, received, broadcast] = await Promise.all([
+      apiService.get(`/trainer/${trainerId}/messages/sent`).catch(() => []),
+      apiService.get('/users/me/messages/received').catch(() => []),
+      apiService.get('/broadcast-messages').catch(() => []),
+    ]);
+    setSentMessages(sent);
+    setReceivedMessages(received);
+    setBroadcastMessages(broadcast);
+  }, [trainerId]);
 
   useEffect(() => {
     if (!trainerId) return;
@@ -31,18 +53,13 @@ export default function TrainerMessagesPage() {
     Promise.all([
       apiService.get(`/trainer/${trainerId}/trainees`).catch(() => []),
       classService.getTrainerClasses(trainerId).catch(() => []),
-      apiService.get(`/trainer/${trainerId}/messages/sent`).catch(() => []),
-      apiService.get(`/users/me/messages/received`).catch(() => []),
-      apiService.get('/broadcast-messages').catch(() => [])
-    ]).then(([trainees, classes, sent, received, broadcast]) => {
-      setTrainees(trainees);
-      setClasses(classes);
-      setSentMessages(sent);
-      setReceivedMessages(received);
-      setBroadcastMessages(broadcast);
+      loadMessages(),
+    ]).then(([traineesData, classesData]) => {
+      setTrainees(traineesData);
+      setClasses(classesData);
     }).catch(() => toaster.error({ title: 'שגיאה בטעינת נתונים' }))
       .finally(() => setLoadingData(false));
-  }, [trainerId]);
+  }, [trainerId, loadMessages]);
 
   const handleSelectTrainee = (id) => {
     setSelectedTrainees((prev) =>
@@ -50,265 +67,172 @@ export default function TrainerMessagesPage() {
     );
   };
 
-  const handleSend = async (sendType) => {
+  const openCompose = () => {
+    setSendType('private');
+    setSelectedTrainees([]);
+    setSelectedClass('');
+    setMessageText('');
+    setSearch('');
+    setComposeOpen(true);
+  };
+
+  const handleSend = async () => {
     if (!messageText) return;
-    setLoading(true);
+    setSending(true);
     try {
       if (sendType === 'private') {
-        if (selectedTrainees.length === 0) return;
         await apiService.post(`/trainer/${trainerId}/messages/send-batch`, {
           traineeIds: selectedTrainees,
           messageText,
         });
-      } else if (sendType === 'class') {
-        if (!selectedClass) return;
+      } else {
         await apiService.post(`/trainer/${trainerId}/messages/send-class`, {
           classId: selectedClass,
           messageText,
         });
       }
-      setMessageText('');
-      setSelectedTrainees([]);
-      setSelectedClass('');
+      setComposeOpen(false);
       toaster.success({ title: 'ההודעה נשלחה בהצלחה!' });
-      const msgs = await apiService.get(`/trainer/${trainerId}/messages/sent`).catch(() => []);
-      setSentMessages(msgs);
+      await loadMessages();
     } catch {
       toaster.error({ title: 'שגיאה בשליחת הודעה' });
+    } finally {
+      setSending(false);
     }
-    setLoading(false);
   };
-
-  const privateInbox = receivedMessages.filter(m => m.message_type === 'private');
-  const filteredTrainees = trainees.filter(t =>
-    (t.first_name + ' ' + t.last_name + ' ' + t.email).toLowerCase().includes(search.toLowerCase())
-  );
 
   if (!trainerId) {
     return (
       <Flex justify="center" mt={10}>
-        <Text color="red.500">יש להתחבר כמאמן כדי לצפות בעמוד זה.</Text>
+        <Text color="red.300">יש להתחבר כמאמן כדי לצפות בעמוד זה.</Text>
       </Flex>
     );
   }
 
-  if (loadingData) {
-    return (
-      <Flex justify="center" align="center" minH="50vh">
-        <Spinner size="xl" color="brand.500" />
-        <Text ml={4} color="white">טוען נתונים...</Text>
-      </Flex>
-    );
-  }
+  const filteredTrainees = trainees.filter((t) =>
+    `${t.first_name} ${t.last_name} ${t.email}`.toLowerCase().includes(search.toLowerCase())
+  );
+
+  const tabs = [
+    { key: 'received', label: 'התקבלו', messages: receivedMessages.map(fromReceived), emptyText: 'לא התקבלו הודעות.' },
+    { key: 'broadcast', label: 'כלליות', messages: broadcastMessages.map(fromBroadcast), emptyText: 'לא נמצאו הודעות כלליות.' },
+    { key: 'sent', label: 'נשלחו', messages: sentMessages.map(fromSent), emptyText: 'לא נשלחו הודעות.' },
+  ];
+
+  const canSend = messageText.trim() && (sendType === 'private' ? selectedTrainees.length > 0 : !!selectedClass);
 
   return (
-    <Box bg="dark.bg" minH="100vh" py={10}>
-      <Container maxW="container.xl">
-        <Heading mb={8} color="brand.500">הודעות מאמן</Heading>
+    <>
+      <MessagesCenter
+        title="הודעות מאמן"
+        subtitle="הודעות מהמתאמנים ומההנהלה, ושליחת הודעות למתאמנים ולחוגים"
+        tabs={tabs}
+        loading={loadingData}
+        onCompose={openCompose}
+      />
 
-        <Tabs.Root defaultValue="inbox" variant="enclosed">
-          <Tabs.List bg="dark.card" borderColor="dark.border">
-            <Tabs.Trigger value="inbox" _selected={{ color: 'brand.400', borderColor: 'brand.400' }}>הודעות שהתקבלו</Tabs.Trigger>
-            <Tabs.Trigger value="send" _selected={{ color: 'brand.400', borderColor: 'brand.400' }}>שליחת הודעה</Tabs.Trigger>
-          </Tabs.List>
+      <MessageDialog
+        open={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        title="הודעה חדשה"
+        submitLabel="שליחת הודעה"
+        onSubmit={handleSend}
+        submitting={sending}
+        submitDisabled={!canSend}
+      >
+        <Flex role="radiogroup" aria-label="סוג ההודעה" gap={1} bg="#1a1f20" borderRadius="14px" p={1}>
+          {sendModes.map((mode) => {
+            const active = sendType === mode.key;
+            return (
+              <Box
+                as="button"
+                type="button"
+                role="radio"
+                aria-checked={active}
+                key={mode.key}
+                onClick={() => setSendType(mode.key)}
+                flex="1"
+                h="40px"
+                borderRadius="10px"
+                border="none"
+                bg={active ? 'brand.500' : 'transparent'}
+                color={active ? '#08210f' : '#a9b2ae'}
+                fontSize="sm"
+                fontWeight="700"
+                letterSpacing="normal"
+                boxShadow="none"
+                cursor="pointer"
+                _hover={{ bg: active ? 'brand.500' : '#262d2f', color: active ? '#08210f' : '#f3f5f4' }}
+                _focusVisible={{ outline: '2px solid', outlineColor: 'brand.400', outlineOffset: '2px' }}
+              >
+                {mode.label}
+              </Box>
+            );
+          })}
+        </Flex>
 
-          <Tabs.Content value="inbox" p={4} bg="dark.card" borderBottomRadius="md" borderWidth="1px" borderTopWidth="0" borderColor="dark.border">
-            <Tabs.Root defaultValue="private" variant="subtle">
-              <Tabs.List mb={4}>
-                <Tabs.Trigger value="private">הודעות פרטיות</Tabs.Trigger>
-                <Tabs.Trigger value="general">הודעות כלליות</Tabs.Trigger>
-              </Tabs.List>
-
-              <Tabs.Content value="private">
-                {privateInbox.length === 0 ? (
-                  <Text color="gray.500" textAlign="center">לא נמצאו הודעות.</Text>
-                ) : (
-                  <Table.Root variant="outline">
-                    <Table.Header>
-                      <Table.Row>
-                        <Table.ColumnHeader color="brand.400">שולח</Table.ColumnHeader>
-                        <Table.ColumnHeader color="brand.400">תוכן</Table.ColumnHeader>
-                        <Table.ColumnHeader color="brand.400">נשלח בתאריך</Table.ColumnHeader>
-                      </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                      {privateInbox.map((msg) => (
-                        <Table.Row key={msg.id}>
-                          <Table.Cell color="white">{msg.sender_name || msg.sender_email || msg.sender_id}</Table.Cell>
-                          <Table.Cell color="white">{msg.message_text}</Table.Cell>
-                          <Table.Cell color="white">{new Date(msg.sent_at).toLocaleString('he-IL')}</Table.Cell>
-                        </Table.Row>
-                      ))}
-                    </Table.Body>
-                  </Table.Root>
-                )}
-              </Tabs.Content>
-
-              <Tabs.Content value="general">
-                {broadcastMessages.length === 0 ? (
-                  <Text color="gray.500" textAlign="center">לא נמצאו הודעות כלליות.</Text>
-                ) : (
-                  <Table.Root variant="outline">
-                    <Table.Header>
-                      <Table.Row>
-                        <Table.ColumnHeader color="brand.400">נושא</Table.ColumnHeader>
-                        <Table.ColumnHeader color="brand.400">תוכן</Table.ColumnHeader>
-                        <Table.ColumnHeader color="brand.400">נשלח בתאריך</Table.ColumnHeader>
-                      </Table.Row>
-                    </Table.Header>
-                    <Table.Body>
-                      {broadcastMessages.map((msg) => {
-                        const subject = msg.message_text.split('\n')[0];
-                        const content = msg.message_text.split('\n').slice(1).join(' ').trim();
-                        return (
-                          <Table.Row key={msg.id}>
-                            <Table.Cell color="white">{subject}</Table.Cell>
-                            <Table.Cell color="white">{content}</Table.Cell>
-                            <Table.Cell color="white">{msg.sent_at ? new Date(msg.sent_at).toLocaleString('he-IL') : ''}</Table.Cell>
-                          </Table.Row>
-                        );
-                      })}
-                    </Table.Body>
-                  </Table.Root>
-                )}
-              </Tabs.Content>
-            </Tabs.Root>
-          </Tabs.Content>
-
-          <Tabs.Content value="send" p={4} bg="dark.card" borderBottomRadius="md" borderWidth="1px" borderTopWidth="0" borderColor="dark.border">
-            <Tabs.Root defaultValue="private" variant="subtle">
-              <Tabs.List mb={4}>
-                <Tabs.Trigger value="private">הודעה פרטית</Tabs.Trigger>
-                <Tabs.Trigger value="class">הודעה לחוג</Tabs.Trigger>
-              </Tabs.List>
-
-              <Tabs.Content value="private">
-                <Heading size="sm" mb={2} color="brand.400">בחר מתאמנים:</Heading>
-                <Input
-                  placeholder="חפש מתאמן..."
-                  value={search}
-                  onChange={e => setSearch(e.target.value)}
-                  mb={4}
-                  bg="dark.bg"
-                  color="white"
-                  borderColor="dark.border"
-                />
-
-                <Box maxH="260px" overflowY="auto" bg="dark.bg" p={4} borderRadius="md" borderWidth="1px" borderColor="dark.border" mb={4}>
-                  {filteredTrainees.length === 0 ? (
-                    <Text color="gray.500">לא נמצאו מתאמנים.</Text>
-                  ) : (
-                    <Flex direction="column" gap={2}>
-                      {filteredTrainees.map((t) => (
-                        <Checkbox.Root
-                          key={t.id}
-                          checked={selectedTrainees.includes(t.id)}
-                          onCheckedChange={() => handleSelectTrainee(t.id)}
-                          colorPalette="brand"
-                        >
-                          <Checkbox.HiddenInput />
-                          <Checkbox.Control />
-                          <Checkbox.Label color="white">
-                            {t.first_name} {t.last_name} <Text as="span" color="gray.500" fontSize="sm">({t.email})</Text>
-                          </Checkbox.Label>
-                        </Checkbox.Root>
-                      ))}
-                    </Flex>
-                  )}
-                </Box>
-
-                <Textarea
-                  placeholder="הקלד כאן את תוכן ההודעה..."
-                  value={messageText}
-                  onChange={e => setMessageText(e.target.value)}
-                  rows={4}
-                  mb={4}
-                  bg="dark.bg"
-                  color="white"
-                  borderColor="dark.border"
-                />
-
-                <Button
-                  onClick={() => handleSend('private')}
-                  loading={loading}
-                  disabled={!messageText || selectedTrainees.length === 0}
-                  colorPalette="brand"
-                >
-                  שלח הודעה
-                </Button>
-              </Tabs.Content>
-
-              <Tabs.Content value="class">
-                <Heading size="sm" mb={2} color="brand.400">בחר חוג:</Heading>
-                <NativeSelect.Root mb={4}>
-                  <NativeSelect.Field
-                    value={selectedClass}
-                    onChange={e => setSelectedClass(e.target.value)}
-                    bg="dark.bg"
-                    color="white"
-                    borderColor="dark.border"
-                  >
-                    <option value="">בחר חוג</option>
-                    {classes.map(cls => (
-                      <option key={cls.id} value={cls.id}>
-                        {cls.name} ({new Date(cls.start_time || cls.startTime).toLocaleString('he-IL')})
-                      </option>
-                    ))}
-                  </NativeSelect.Field>
-                </NativeSelect.Root>
-
-                <Textarea
-                  placeholder="הקלד כאן את תוכן ההודעה..."
-                  value={messageText}
-                  onChange={e => setMessageText(e.target.value)}
-                  rows={4}
-                  mb={4}
-                  bg="dark.bg"
-                  color="white"
-                  borderColor="dark.border"
-                />
-
-                <Button
-                  onClick={() => handleSend('class')}
-                  loading={loading}
-                  disabled={!messageText || !selectedClass}
-                  colorPalette="brand"
-                >
-                  שלח הודעה
-                </Button>
-              </Tabs.Content>
-            </Tabs.Root>
-
-            <Box mt={8}>
-              <Heading size="sm" mb={4} color="brand.400">הודעות שנשלחו</Heading>
-              {sentMessages.length === 0 ? (
-                <Text color="gray.500" textAlign="center">לא נשלחו הודעות.</Text>
+        {sendType === 'private' ? (
+          <Box>
+            <Text {...labelStyles}>בחר מתאמנים ({selectedTrainees.length} נבחרו)</Text>
+            <Input
+              type="text"
+              aria-label="חיפוש מתאמן"
+              placeholder="חפש מתאמן..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              {...fieldStyles}
+              h="44px"
+              mb={2}
+            />
+            <Box maxH="220px" overflowY="auto" bg="#1a1f20" border="1.5px solid #343b3d" borderRadius="12px" p={3}>
+              {filteredTrainees.length === 0 ? (
+                <Text color="#6f7a76" textAlign="center" py={3}>לא נמצאו מתאמנים.</Text>
               ) : (
-                <Table.Root variant="outline">
-                  <Table.Header>
-                    <Table.Row>
-                      <Table.ColumnHeader color="brand.400">נמען</Table.ColumnHeader>
-                      <Table.ColumnHeader color="brand.400">אימייל</Table.ColumnHeader>
-                      <Table.ColumnHeader color="brand.400">תוכן</Table.ColumnHeader>
-                      <Table.ColumnHeader color="brand.400">נשלח בתאריך</Table.ColumnHeader>
-                    </Table.Row>
-                  </Table.Header>
-                  <Table.Body>
-                    {sentMessages.map((msg) => (
-                      <Table.Row key={msg.id}>
-                        <Table.Cell color="white">{msg.first_name} {msg.last_name}</Table.Cell>
-                        <Table.Cell color="white">{msg.email}</Table.Cell>
-                        <Table.Cell color="white">{msg.message_text}</Table.Cell>
-                        <Table.Cell color="white">{new Date(msg.sent_at).toLocaleString('he-IL')}</Table.Cell>
-                      </Table.Row>
-                    ))}
-                  </Table.Body>
-                </Table.Root>
+                <Flex direction="column" gap={2}>
+                  {filteredTrainees.map((t) => (
+                    <Checkbox.Root
+                      key={t.id}
+                      checked={selectedTrainees.includes(t.id)}
+                      onCheckedChange={() => handleSelectTrainee(t.id)}
+                      colorPalette="brand"
+                      p={2}
+                      borderRadius="10px"
+                      _hover={{ bg: '#22282a' }}
+                    >
+                      <Checkbox.HiddenInput />
+                      <Checkbox.Control borderColor="#4a5452" />
+                      <Checkbox.Label color="#f3f5f4" fontWeight="500">
+                        {t.first_name} {t.last_name}{' '}
+                        <Text as="span" color="#8a9591" fontSize="sm" fontWeight="400">({t.email})</Text>
+                      </Checkbox.Label>
+                    </Checkbox.Root>
+                  ))}
+                </Flex>
               )}
             </Box>
-          </Tabs.Content>
-        </Tabs.Root>
-      </Container>
-    </Box>
+          </Box>
+        ) : (
+          <SelectField label="בחר חוג" value={selectedClass} onChange={setSelectedClass} required>
+            <option value="">בחר חוג</option>
+            {classes.map((cls) => (
+              <option key={cls.id} value={cls.id}>
+                {cls.name} ({new Date(cls.start_time || cls.startTime).toLocaleString('he-IL')})
+              </option>
+            ))}
+          </SelectField>
+        )}
+
+        <TextAreaField
+          label="תוכן ההודעה"
+          value={messageText}
+          onChange={setMessageText}
+          placeholder="הקלד כאן את תוכן ההודעה..."
+          required
+          rows={4}
+        />
+      </MessageDialog>
+
+      <PageToaster toaster={toaster} />
+    </>
   );
 }
