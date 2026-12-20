@@ -1,3 +1,4 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import apiService from '../../api/apiService';
@@ -6,14 +7,7 @@ import { Box, Text, SimpleGrid, Button, Flex, Spinner } from '@chakra-ui/react';
 import { LuCheck } from 'react-icons/lu';
 import PageHeader from '../../components/ui/PageHeader';
 import ClassCard from '../../components/ui/ClassCard';
-import PageToaster from '../../components/ui/PageToaster';
 import { primaryButton } from '../../components/ui/buttonStyles';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-    placement: 'top',
-    duration: 5000,
-});
 
 function ClassesPage() {
     const [classes, setClasses] = useState([]);
@@ -129,7 +123,6 @@ function ClassesPage() {
                     />
                 )}
             </Box>
-            <PageToaster toaster={toaster} />
         </Box>
     );
 }

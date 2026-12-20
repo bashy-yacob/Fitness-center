@@ -1,3 +1,4 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState } from 'react';
 import {
   fetchAllUsers,
@@ -8,12 +9,6 @@ import {
 } from '../../api/userService';
 import DataTable from '../../components/DataTable';
 import { Box, Container, Heading, Button, Flex, Input, NativeSelect, Dialog, Field, SimpleGrid, Text } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-  placement: 'top',
-  duration: 5000,
-});
 
 const USER_TYPES = [
   { value: '', label: 'הכל' },

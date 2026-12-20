@@ -1,9 +1,9 @@
 import React from 'react';
 import { Dialog, CloseButton, Button, Flex, Text } from '@chakra-ui/react';
-import { primaryButton, outlineButton } from '../ui/buttonStyles';
+import { primaryButton, outlineButton } from './buttonStyles';
 
-// חלון אחיד לכתיבה, עריכה ואישור מחיקה של הודעות
-export default function MessageDialog({
+// חלון אחיד לטפסים ולאישור פעולות (כתיבה, עריכה, מחיקה)
+export default function FormDialog({
     open,
     onClose,
     title,

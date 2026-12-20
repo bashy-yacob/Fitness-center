@@ -1,13 +1,8 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import apiService from '../../api/apiService';
 import { Box, Container, Heading, Button, Flex, Table, Input, Dialog, Field, SimpleGrid, Text, Textarea } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-  placement: 'top',
-  duration: 5000,
-});
 
 const TrainerClassesPage = () => {
   const { user } = useAuth();

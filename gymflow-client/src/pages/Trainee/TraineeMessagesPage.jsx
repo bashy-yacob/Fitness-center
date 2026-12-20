@@ -1,14 +1,11 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useCallback, useEffect, useState } from 'react';
-import { createToaster } from '@chakra-ui/react';
 import apiService from '../../api/apiService.js';
 import { fetchAllOtherUsers } from '../../api/userService';
 import MessagesCenter from '../../components/messages/MessagesCenter';
-import MessageDialog from '../../components/messages/MessageDialog';
+import FormDialog from '../../components/ui/FormDialog';
 import { TextAreaField, SelectField } from '../../components/messages/FormField';
 import { fromBroadcast, fromReceived, fromSent, userTypeLabel } from '../../components/messages/normalizeMessages';
-import PageToaster from '../../components/ui/PageToaster';
-
-const toaster = createToaster({ placement: 'top', duration: 4000 });
 
 const TraineeMessagesPage = () => {
   const [receivedMessages, setReceivedMessages] = useState([]);
@@ -89,7 +86,7 @@ const TraineeMessagesPage = () => {
         onCompose={openCompose}
       />
 
-      <MessageDialog
+      <FormDialog
         open={composeOpen}
         onClose={() => setComposeOpen(false)}
         title="הודעה פרטית חדשה"
@@ -108,9 +105,7 @@ const TraineeMessagesPage = () => {
           ))}
         </SelectField>
         <TextAreaField label="תוכן ההודעה" value={content} onChange={setContent} required />
-      </MessageDialog>
-
-      <PageToaster toaster={toaster} />
+      </FormDialog>
     </>
   );
 };

@@ -1,12 +1,7 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState } from 'react';
 import apiService from '../../api/apiService';
 import { Box, Container, Heading, Button, Flex, Table, Input, NativeSelect, Checkbox, Dialog, Field, SimpleGrid, Text, Spinner } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-  placement: 'top',
-  duration: 5000,
-});
 
 const initialFormState = {
   name: '',

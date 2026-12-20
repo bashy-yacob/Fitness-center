@@ -1,15 +1,10 @@
+import { toaster } from '../../components/ui/toaster';
 import React, { useEffect, useState } from 'react';
 import apiService from '../../api/apiService';
 import { assignTrainingProgram } from '../../api/assignProgramService';
 import { getTraineeProgramHistory, unassignTraineeActiveProgram } from '../../api/traineeProgramService';
 import { useAuth } from '../../hooks/useAuth';
 import { Box, Container, Heading, Button, Flex, Input, NativeSelect, Text, SimpleGrid, Card, Alert, Dialog, List } from '@chakra-ui/react';
-import { createToaster } from '@chakra-ui/react';
-
-const toaster = createToaster({
-    placement: 'top',
-    duration: 5000,
-});
 
 export default function AssignProgramPage() {
     const [trainees, setTrainees] = useState([]);
